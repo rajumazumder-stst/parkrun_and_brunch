@@ -911,6 +911,7 @@ regenerated snapshot to redeploy (Streamlit Cloud auto-redeploys on push).
 | `docs/DATA.md` | The buggy labels: what each `source` means, how the training set grows, how to correct a label by hand |
 | `docs/MODEL.md` | The estimator as built: the four features and why each survived, the fitted coefficients, every constant, class balancing and recency, the walk-forward numbers, and the features that were removed on evidence. **The fitted numbers move every refresh** — the reasoning is what is durable |
 | `docs/learn-dbt/` | Twelve lessons for moving the derived layer (the `v_*` views) to dbt-duckdb by hand, each tied to this repo's SQL, with parity checks and folded solutions. Learning material only: no `dbt/` project exists yet (`TODO.md` § dbt with DuckDB) |
+| `docs/DAG.md` | Three Mermaid DAGs: what starts a refresh, the pipeline's step order (Path A ∥ Path B, then `_finalize()`), and source → table → view → app tab lineage. **Hand-kept** — update it in the same change as a new `_finalize()` step, table or tab dependency |
 | `docs/DEPLOY.md` | Deploy/ops: local source-of-truth DB + snapshot delivery, scheduled refresh, rebuilding/seeding, retired MotherDuck path (secret flip, tokens, re-seed) |
 | `TODO.md` | The to-do list: unscoped visualisation ideas plus concrete requests, each with its open questions. An item moves to **Current status** when it ships |
 | `requirements.txt` | Pinned deps: the web app, then the pipeline (requests, bs4, lxml, html5lib, and scipy for the estimator). One file, so Streamlit Cloud installs the pipeline's too |
