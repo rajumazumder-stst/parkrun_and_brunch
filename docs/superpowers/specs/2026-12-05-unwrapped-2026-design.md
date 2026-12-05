@@ -85,7 +85,7 @@ Numbers are as of 5 Dec 2026; the script recomputes them.
 | 3 | 4.5–7.0 | **Who turned up?** Bars race in: Duncan **50** · George **47** · Raju **35** |
 | 4 | 7.0–10.0 | **The tourists.** New parkruns: Duncan **31** 🇮🇹🇨🇦 · Raju **17** 🇩🇰🇮🇪 · George **8**. *George found Osterley and stayed. 9 visits.* |
 | 5 | 10.0–13.0 | **Fastest of the year.** George **20:25** · Duncan **21:17** · Raju **38:53**. PBs: George **13** · Duncan 4 · Raju 2. *Raju: every PB counts double.* |
-| 6 | 13.0–17.5 | **🛒 Buggy season.** **30 runs pushing a buggy** — George 17 · Duncan 13. Fastest buggy run: George, **23:12**, Brooklands. *Passenger reviews: pending.* — then a hard cut on the same card: *And one buggy run we don't talk about.* George · Holywell · **54:20** |
+| 6 | 13.0–17.5 | **🛒 Buggy season.** **30 runs pushing a buggy** — George 17 · Duncan 13. Fastest buggy run: George, **23:12**, Brooklands. *Passenger reviews: pending.* — then a hard cut on the same card: *And one buggy run we don't talk about.* George · Holywell · **54:20** · 18 April |
 | 7 | 17.5–21.0 | **29 head-to-heads.** Judged on form, not who finished first. Wins: **Raju 15** · Duncan 9 · George 5. *Slowest runner. Most wins. The maths stands by it.* |
 | 8 | 21.0–24.0 | **The rivalries.** Raju v Duncan **5–5** · Raju v George **6–3** · Duncan v George **2–0**. Three-way: Raju 4 · Duncan 2 · George 2 |
 | 9 | 24.0–27.0 | **All three, same start line: 8 times.** From Gunnersbury on New Year's Day to Holywell on Halloween. *Run of the year: Duncan at Holywell, 8.6% faster than his form.* |

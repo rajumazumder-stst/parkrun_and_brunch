@@ -154,10 +154,13 @@
         const line = el("head", "And one buggy run we don't talk about.", "color: var(--cream)");
         const who = el("display", w.time, "color: var(--yolk)");
         const where = el("head", `${w.who} · ${w.short}`, "color: var(--cream); white-space: nowrap; font-size: 112px");
-        card("c06b", [line, who, where]);
+        const [, mo, dd] = w.date.split("-").map(Number);
+        const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+        const when = el("body", `${dd} ${MONTHS[mo - 1]}`, "color: var(--cream); opacity: 0.8");
+        card("c06b", [line, who, where, when]);
         slam(line, 15.8, 0);
         tl.fromTo(who, { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "power4.in" }, 16.45);
-        slam(where, 16.75);
+        slam([where, when], 16.75);
       }
 
       // Card 7 — 17.5–21.0: head-to-heads
