@@ -149,6 +149,11 @@ def self_check(stats: dict) -> None:
         "wins do not sum to contests: a dead heat happened, card 7 needs a look"
     assert stats["runners"]["George"]["most_visited"]["name"] == "Osterley", \
         "George's most-visited parkrun is no longer Osterley (card 4 gag)"
+    secs = lambda t: sum(int(x) * 60 ** i for i, x in enumerate(reversed(t.split(":"))))  # noqa: E731
+    slowest = max(stats["runners"], key=lambda n: secs(stats["runners"][n]["best"]))
+    top = max(h["wins"], key=h["wins"].get)
+    assert top == slowest, \
+        f"top winner {top} is not the slowest runner {slowest} (card 7 gag)"
     w = stats["buggy"]["worst"]
     assert (w["who"], w["short"]) == ("George", "Holywell"), \
         "worst buggy run is no longer George's at Holywell (card 6 gag)"

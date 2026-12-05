@@ -101,3 +101,16 @@ def test_self_checks_refuse(stats):
     bad["h2h"]["wins"]["Raju"] += 1
     with pytest.raises(AssertionError, match="dead heat"):
         self_check(bad)
+
+
+def test_self_check_refuses_when_top_winner_is_not_slowest(stats):
+    bad = copy.deepcopy(stats)
+    bad["h2h"]["wins"].update({"Raju": 5, "George": 15})
+    with pytest.raises(AssertionError, match="slowest"):
+        self_check(bad)
+
+
+def test_parkrun_is_never_uppercased_on_screen():
+    # Brand rule: "parkrun" is always lowercase, so no CSS may uppercase card text.
+    html = (TOPIC / "project" / "index.html").read_text()
+    assert "uppercase" not in html
