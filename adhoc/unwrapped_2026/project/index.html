@@ -33,38 +33,53 @@
       }
       #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
       .card { position: absolute; inset: 0; overflow: hidden; }
-      /* Instagram safe area: top 220, right 140, bottom 420. */
+      /* Instagram Reels clear band (Hyperframes check): 14%–65% down, 6%–94% across. */
       .safe {
         position: absolute;
-        top: 220px; right: 140px; bottom: 420px; left: 72px;
-        display: flex; flex-direction: column; justify-content: center; gap: 28px;
+        top: 276px; right: 72px; bottom: 680px; left: 72px;
+        display: flex; flex-direction: column; justify-content: center; gap: 18px;
       }
-      .kicker { font-size: 54px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
-      .head { font-size: 124px; font-weight: 900; font-stretch: 75%; line-height: 0.92; letter-spacing: -0.01em; }
-      .display { font-size: 320px; font-weight: 900; font-stretch: 70%; line-height: 0.85; font-variant-numeric: tabular-nums; }
-      .body { font-size: 60px; font-weight: 600; line-height: 1.15; }
-      .joke { font-size: 60px; font-weight: 500; font-style: italic; line-height: 1.15; }
+      .kicker { font-size: 44px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+      .head { font-size: 100px; font-weight: 900; font-stretch: 75%; line-height: 0.92; letter-spacing: -0.01em; }
+      .display { font-size: 230px; font-weight: 900; font-stretch: 70%; line-height: 0.85; font-variant-numeric: tabular-nums; }
+      .body { font-size: 48px; font-weight: 600; line-height: 1.15; }
+      .joke { font-size: 48px; font-weight: 500; font-style: italic; line-height: 1.15; }
       .num { font-variant-numeric: tabular-nums; }
       .row { display: flex; align-items: center; gap: 24px; }
-      .bar-row { display: grid; grid-template-columns: 230px 1fr; align-items: center; gap: 20px; }
-      .bar-name { font-size: 60px; font-weight: 800; }
-      .bar { height: 104px; border-radius: 0 52px 52px 0; display: flex; align-items: center;
+      .bar-row { display: grid; grid-template-columns: 200px 1fr; align-items: center; gap: 20px; }
+      .bar-name { font-size: 52px; font-weight: 800; }
+      .bar { height: 84px; border-radius: 0 42px 42px 0; display: flex; align-items: center;
              justify-content: flex-end; padding-right: 28px; transform-origin: left center; }
-      .bar .num { font-size: 72px; font-weight: 900; font-stretch: 75%; color: #fff; }
+      .bar .num { font-size: 58px; font-weight: 900; font-stretch: 75%; color: #fff; }
       .egg { position: absolute; width: 300px; height: 250px; background: #fff;
              border-radius: 52% 48% 56% 44% / 48% 56% 44% 52%; }
       .egg::after { content: ""; position: absolute; width: 38%; aspect-ratio: 1; border-radius: 50%;
                     background: var(--yolk); left: 31%; top: 24%; box-shadow: inset -10px -12px 0 rgba(0,0,0,0.08); }
-      .logo { width: 460px; height: 460px; border-radius: 92px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; }
+      .stat .big { font-size: 150px; font-weight: 900; font-stretch: 70%; line-height: 0.9; font-variant-numeric: tabular-nums; }
+      .stat .lbl { font-size: 40px; font-weight: 700; line-height: 1.05; }
+      .pair { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+      .pair .who { font-size: 62px; font-weight: 900; font-stretch: 80%; }
+      .pair .val { font-size: 112px; font-weight: 900; font-stretch: 70%; line-height: 1; font-variant-numeric: tabular-nums; }
+      .flags { font-size: 52px; margin-left: 12px; }
+      .chip { display: inline-block; background: rgba(255,255,255,0.92); border-radius: 18px; padding: 0 16px; }
+      .logo { width: 300px; height: 300px; border-radius: 60px; }
       .deco { opacity: 0.9; }
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1080" data-height="1920">
       <section id="c01" class="card clip" data-start="0" data-duration="2" data-track-index="0" style="background: var(--night); color: var(--cream)"></section>
+      <section id="c02" class="card clip" data-start="2" data-duration="2.5" data-track-index="0" style="background: var(--yolk); color: var(--ink)"></section>
+      <section id="c03" class="card clip" data-start="4.5" data-duration="2.5" data-track-index="0" style="background: var(--cream); color: var(--ink)"></section>
+      <section id="c04" class="card clip" data-start="7" data-duration="3" data-track-index="0" style="background: #2b1a47; color: var(--cream)"></section>
+      <section id="c05" class="card clip" data-start="10" data-duration="3" data-track-index="0" style="background: var(--bean); color: var(--cream)"></section>
       <section id="c06a" class="card clip" data-start="13" data-duration="2.8" data-track-index="0" style="background: var(--pink); color: var(--ink)"></section>
       <section id="c06b" class="card clip" data-start="15.8" data-duration="1.7" data-track-index="0" style="background: #000; color: var(--yolk)"></section>
       <section id="c07" class="card clip" data-start="17.5" data-duration="3.5" data-track-index="0" style="background: var(--ink); color: var(--cream)"></section>
+      <section id="c08" class="card clip" data-start="21" data-duration="3" data-track-index="0" style="background: var(--cream); color: var(--ink)"></section>
+      <section id="c09" class="card clip" data-start="24" data-duration="3" data-track-index="0" style="background: #0f5257; color: var(--cream)"></section>
+      <section id="c10" class="card clip" data-start="27" data-duration="3" data-track-index="0" style="background: var(--night); color: var(--cream)"></section>
     </div>
     <script>
       const S = window.STATS;
@@ -124,27 +139,29 @@
         const head = el("display", String(S.year), "color: var(--yolk)");
         const sub = el("head", "UNWRAPPED 🛒");
         card("c01", [logo, kicker, head, sub]);
-        tl.fromTo(logo, { scale: 0.2, rotation: -12, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.55, ease: "back.out(2)" }, 0.05);
-        slam([kicker, head, sub], 0.35);
+        // Frame 0 is the Instagram thumbnail: everything is already visible, then settles.
+        tl.fromTo(logo, { scale: 0.85, rotation: -8 }, { scale: 1, rotation: 0, duration: 0.6, ease: "back.out(2)" }, 0);
+        tl.fromTo([kicker, head, sub], { y: 24 }, { y: 0, duration: 0.5, ease: "power3.out", stagger: 0.06 }, 0);
         egg("c01", "right:-90px; bottom:120px; width:520px; height:430px", 0.2);
       }
 
       // Card 6a — 13.0–15.8: buggy season
       {
+        const ON_PINK = { George: "#0b5e46", Raju: "#8a3a00", Duncan: "#3f3a85" };  // runner colours darkened for 3:1 on pink
         const b = S.buggy, f = b.fastest;
         const kicker = el("kicker", "🛒 Buggy season");
         const big = el("display");
         const label = el("head", "runs pushing a buggy");
-        const split = el("body", "", "font-size:60px; font-weight:800");
+        const split = el("body", "", "font-size:54px; font-weight:800");
         split.innerHTML = S.order.filter((w) => S.runners[w].buggy > 0)
-          .map((w) => `<span style="color:${C[w]}">${w} ${S.runners[w].buggy}</span>`).join(" · ");
+          .map((w) => `<span style="color:${ON_PINK[w]}">${w} ${S.runners[w].buggy}</span>`).join(" · ");
         const fast = el("body", `Fastest buggy run: ${f.who}, ${f.time}, ${f.short}.`);
         const joke = el("joke", "Passenger reviews: pending.");
         card("c06a", [kicker, big, label, split, fast, joke]);
         slam([kicker, big, label], 13.05);
         countUp(big, b.total, 13.15, 0.7);
-        slam([split, fast], 13.6);
-        slam(joke, 14.75);
+        slam([split, fast], 13.45);
+        slam(joke, 14.3);
         egg("c06a", "right:-120px; top:40px; width:420px; height:350px", 13.1);
       }
 
@@ -153,7 +170,7 @@
         const w = S.buggy.worst;
         const line = el("head", "And one buggy run we don't talk about.", "color: var(--cream)");
         const who = el("display", w.time, "color: var(--yolk)");
-        const where = el("head", `${w.who} · ${w.short}`, "color: var(--cream); white-space: nowrap; font-size: 112px");
+        const where = el("head", `${w.who} · ${w.short}`, "color: var(--cream); white-space: nowrap; font-size: 96px");
         const [, mo, dd] = w.date.split("-").map(Number);
         const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
         const when = el("body", `${dd} ${MONTHS[mo - 1]}`, "color: var(--cream); opacity: 0.8");
@@ -176,7 +193,152 @@
         card("c07", [big, label, sub, winsLabel, ...rows, joke]);
         slam([big, label, sub, winsLabel], 17.55);
         countUp(big, h.contests, 17.6, 0.6);
-        slam(joke, 19.9);
+        slam(joke, 19.2);
+      }
+
+      const keyed = (who, n) => `<span style="color:${C[who]}">${who}</span> ${n}`;
+      const sortBy = (order, f) => [...order].sort((a, b) => f(b) - f(a));  // stable: ties keep order
+      const secs = (t) => t.split(":").reduce((acc, x) => acc * 60 + Number(x), 0);
+
+      // Card 2 — 2.0–4.5: together
+      {
+        const t = S.together;
+        const kicker = el("kicker", "Together we ran");
+        const grid = el("grid2");
+        const cells = [[t.runs, "parkruns"], [t.courses, "different courses"], [t.countries, "countries"], [t.km, "km of Saturday mornings"]];
+        const bigs = cells.map(([n, lbl]) => {
+          const c = el("stat");
+          const big = el("big");
+          c.appendChild(big);
+          c.appendChild(el("lbl", lbl));
+          grid.appendChild(c);
+          return [big, n];
+        });
+        const joke = el("joke", `≈ ${t.hours} hours running. Hours of brunch: not tracked.`);
+        card("c02", [kicker, grid, joke]);
+        slam(kicker, 2.03);
+        slam([...grid.children], 2.12, 0.08);
+        bigs.forEach(([big, n], i) => countUp(big, n, 2.12 + i * 0.08, 0.7));
+        slam(joke, 3.1);
+      }
+
+      // Card 3 — 4.5–7.0: who turned up
+      {
+        const head = el("head", "Who turned up?");
+        const sub = el("kicker", `parkruns in ${S.year}`);
+        const rows = bars(byDesc(Object.fromEntries(S.order.map((w) => [w, S.runners[w].runs]))), 4.85);
+        card("c03", [head, sub, ...rows]);
+        slam([head, sub], 4.53);
+        egg("c03", "right:-140px; bottom:60px; width:440px; height:370px", 4.6);
+      }
+
+      // Card 4 — 7.0–10.0: the tourists
+      {
+        const head = el("head", "The tourists.");
+        const sub = el("kicker", "New parkruns");
+        const rows = sortBy(S.order, (w) => S.runners[w].new).map((w) => {
+          const r = S.runners[w];
+          const row = el("pair");
+          const who = el("who", w, `color:${C[w]}; filter: brightness(1.35)`);
+          if (r.new_flags.length) who.appendChild(el("flags", r.new_flags.join(" ")));
+          const val = el("val");
+          row.appendChild(who);
+          row.appendChild(val);
+          countUp(val, r.new, 7.4, 0.8);
+          return row;
+        });
+        const mv = S.runners.George.most_visited;
+        const joke = el("joke", `George found ${mv.short} and stayed. ${mv.n} visits.`);
+        card("c04", [head, sub, ...rows, joke]);
+        slam([head, sub], 7.03);
+        slam(rows, 7.3);
+        slam(joke, 8.1);
+      }
+
+      // Card 5 — 10.0–13.0: fastest
+      {
+        const head = el("head", "Fastest of the year.");
+        const rows = [...S.order].sort((a, b) => secs(S.runners[a].best) - secs(S.runners[b].best)).map((w) => {
+          const row = el("pair");
+          row.appendChild(el("who", w, `color: var(--cream)`));
+          row.appendChild(el("val", S.runners[w].best));
+          return row;
+        });
+        const pbs = el("body");
+        pbs.innerHTML = "PBs: " + sortBy(S.order, (w) => S.runners[w].pbs)
+          .map((w) => `${w} <b>${S.runners[w].pbs}</b>`).join(" · ");
+        const joke = el("joke", "Raju: every PB counts double.");
+        card("c05", [head, ...rows, pbs, joke]);
+        slam(head, 10.03);
+        slam(rows, 10.2, 0.15);
+        slam(pbs, 10.7);
+        slam(joke, 11.2);
+      }
+
+      // Card 8 — 21.0–24.0: rivalries
+      {
+        const head = el("head", "The rivalries.");
+        const rows = S.h2h.rivalries.map((r) => {
+          const row = el("pair");
+          const who = el("who");
+          who.innerHTML = `<span style="color:${C[r.a]}">${r.a}</span> v <span style="color:${C[r.b]}">${r.b}</span>`;
+          row.appendChild(who);
+          row.appendChild(el("val", `${r.a_wins}–${r.b_wins}`));
+          return row;
+        });
+        const three = el("body");
+        const tw = S.h2h.three_way;
+        // Ties keep the agreed copy's order (Raju 4 · Duncan 2 · George 2).
+        three.innerHTML = "Three-way: " + sortBy(["Raju", "Duncan", "George"], (w) => tw[w]).map((w) => keyed(w, tw[w])).join(" · ");
+        card("c08", [head, ...rows, three]);
+        slam(head, 21.03);
+        slam(rows, 21.25, 0.2);
+        slam(three, 21.8);
+      }
+
+      // Card 9 — 24.0–27.0: all three together
+      {
+        const a = S.all_three, r = S.h2h.run_of_year;
+        const kicker = el("kicker", "All three, same start line");
+        const big = el("display");
+        const label = el("head", "times.");
+        const span = el("body", `From ${a.first.short} on ${a.first.label} to ${a.last.short} on ${a.last.label}.`);
+        const joke = el("joke", `Run of the year: ${r.who} at ${r.short}, ${r.pct_faster}% faster than his form.`);
+        card("c09", [kicker, big, label, span, joke]);
+        slam([kicker, big, label], 24.03);
+        countUp(big, a.n, 24.1, 0.6);
+        slam(span, 24.4);
+        slam(joke, 25.0);
+      }
+
+      // Card 10 — 27.0–30.0: milestones + sign-off
+      {
+        const kicker = el("kicker", "Milestones · runs");
+        const runs = (w) => S.milestones.filter((m) => m.who === w && m.kind === "runs").map((m) => m.n);
+        const parks = (w) => S.milestones.filter((m) => m.who === w && m.kind === "parkruns").map((m) => m.n);
+        // Layout in the agreed copy's order, not the data's.
+        const rows = ["Raju", "George", "Duncan"].filter((w) => runs(w).length).map((w) => {
+          const row = el("pair");
+          const who = el("who", w, `color:${C[w]}; filter: brightness(1.35)`);
+          row.appendChild(who);
+          const val = el("val", `${runs(w).join(" & ")}`, "font-size: 96px");
+          row.appendChild(val);
+          return row;
+        });
+        const extra = S.order.filter((w) => parks(w).length).map((w) => `Plus ${w}'s ${parks(w).map((n) => n + "th").join(" & ")} different parkrun.`);
+        const note = el("body", extra.join(" "), "font-size: 40px");
+        const logo = document.createElement("img");
+        logo.src = "assets/logo.jpg";
+        logo.className = "logo";
+        logo.setAttribute("style", "width: 160px; height: 160px; border-radius: 32px");
+        const joke = el("joke", "See you at the funnel, 2027.");
+        const small = el("body", `Data to ${S.data_to_label}`, "font-size: 40px; opacity: 0.7");
+        card("c10", [kicker, ...rows, note, logo, joke, small]);
+        slam(kicker, 27.03);
+        slam(rows, 27.15, 0.12);
+        slam(note, 27.4);
+        tl.fromTo(logo, { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(2)" }, 27.7);
+        slam([joke, small], 27.75);
       }
 
       window.__timelines["main"] = tl;

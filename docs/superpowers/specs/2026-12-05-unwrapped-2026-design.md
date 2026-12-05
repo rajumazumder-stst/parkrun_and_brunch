@@ -43,8 +43,10 @@ The video says so in small print, since four Saturdays and Christmas Day remain.
 ## Constraints
 
 - **Format:** 1080×1920, 30 fps, H.264 MP4, silent, ≤ 30 s (initial guideline).
-- **Instagram safe area:** keep text clear of the top ~220 px, the bottom
-  ~420 px and the right-hand ~140 px (Reels buttons).
+- **Instagram safe area:** text only inside the Reels clear band that
+  `hyperframes check --safe-zone reels` enforces: 14%–65% down (≈ 270–1,248 px)
+  and 6%–94% across. (Was ~220/420/140 px in the first draft; the check's band
+  is stricter at the bottom, where Reels puts caption, handle and buttons.)
 - **Brand:** the egg-and-runners logo (`assets/app_icon_black_bg.jpg`, cream
   twin beside it); runner colours from `parkrun_ui.ATHLETE_COLORS` — George
   `#1b9e77`, Raju `#d95f02`, Duncan `#7570b3`; podium colours from
@@ -89,7 +91,7 @@ Numbers are as of 5 Dec 2026; the script recomputes them.
 | 7 | 17.5–21.0 | **29 head-to-heads.** Judged on form, not who finished first. Wins: **Raju 15** · Duncan 9 · George 5. *Slowest runner. Most wins. The maths stands by it.* |
 | 8 | 21.0–24.0 | **The rivalries.** Raju v Duncan **5–5** · Raju v George **6–3** · Duncan v George **2–0**. Three-way: Raju 4 · Duncan 2 · George 2 |
 | 9 | 24.0–27.0 | **All three, same start line: 8 times.** From Gunnersbury on New Year's Day to Holywell on Halloween. *Run of the year: Duncan at Holywell, 8.6% faster than his form.* |
-| 10 | 27.0–30.0 | **Milestones:** Raju **300** · George **350** · Duncan **150** runs *and* 150 different parkruns. *See you at the funnel, 2027.* · logo · small "data to 5 Dec 2026" |
+| 10 | 27.0–30.0 | **Milestones:** Raju **300** · George **350** · Duncan **150** runs *and* 150 different parkruns. *See you at the funnel, 2027.* · logo · small "data to 5 Dec 2026". Drawn as "Milestones · runs" rows (Raju 300 · George 350 · Duncan 150) plus "Plus Duncan's 150th different parkrun." |
 
 Card 6 is the longest (4.5 s) because it carries two beats; card 2 gave up
 0.5 s for it. Holywell appears on cards 6 and 9 — April's 54:20 and
