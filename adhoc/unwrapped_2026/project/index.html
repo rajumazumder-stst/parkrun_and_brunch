@@ -68,23 +68,30 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1080" data-height="1920">
-      <section id="c01" class="card clip" data-start="0" data-duration="2" data-track-index="0" style="background: var(--night); color: var(--cream)"></section>
-      <section id="c02" class="card clip" data-start="2" data-duration="2.5" data-track-index="0" style="background: var(--yolk); color: var(--ink)"></section>
-      <section id="c03" class="card clip" data-start="4.5" data-duration="2.5" data-track-index="0" style="background: var(--cream); color: var(--ink)"></section>
-      <section id="c04" class="card clip" data-start="7" data-duration="3" data-track-index="0" style="background: #2b1a47; color: var(--cream)"></section>
-      <section id="c05" class="card clip" data-start="10" data-duration="3" data-track-index="0" style="background: var(--bean); color: var(--cream)"></section>
-      <section id="c06a" class="card clip" data-start="13" data-duration="2.8" data-track-index="0" style="background: var(--pink); color: var(--ink)"></section>
-      <section id="c06b" class="card clip" data-start="15.8" data-duration="1.7" data-track-index="0" style="background: #000; color: var(--yolk)"></section>
-      <section id="c07" class="card clip" data-start="17.5" data-duration="3.5" data-track-index="0" style="background: var(--ink); color: var(--cream)"></section>
-      <section id="c08" class="card clip" data-start="21" data-duration="3" data-track-index="0" style="background: var(--cream); color: var(--ink)"></section>
-      <section id="c09" class="card clip" data-start="24" data-duration="3" data-track-index="0" style="background: #0f5257; color: var(--cream)"></section>
-      <section id="c10" class="card clip" data-start="27" data-duration="3" data-track-index="0" style="background: var(--night); color: var(--cream)"></section>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="50" data-width="1080" data-height="1920">
+      <section id="c01" class="card clip" data-start="0" data-duration="2.5" data-track-index="0" style="background: var(--night); color: var(--cream)"></section>
+      <section id="c02" class="card clip" data-start="2.5" data-duration="5" data-track-index="0" style="background: var(--yolk); color: var(--ink)"></section>
+      <section id="c03" class="card clip" data-start="7.5" data-duration="3.5" data-track-index="0" style="background: var(--cream); color: var(--ink)"></section>
+      <section id="c04" class="card clip" data-start="11" data-duration="4.5" data-track-index="0" style="background: #2b1a47; color: var(--cream)"></section>
+      <section id="c05" class="card clip" data-start="15.5" data-duration="5" data-track-index="0" style="background: var(--bean); color: var(--cream)"></section>
+      <section id="c06a" class="card clip" data-start="20.5" data-duration="5" data-track-index="0" style="background: var(--pink); color: var(--ink)"></section>
+      <section id="c06b" class="card clip" data-start="25.5" data-duration="3.5" data-track-index="0" style="background: #000; color: var(--yolk)"></section>
+      <section id="c07" class="card clip" data-start="29" data-duration="5.5" data-track-index="0" style="background: var(--ink); color: var(--cream)"></section>
+      <section id="c08" class="card clip" data-start="34.5" data-duration="5" data-track-index="0" style="background: var(--cream); color: var(--ink)"></section>
+      <section id="c09" class="card clip" data-start="39.5" data-duration="5.5" data-track-index="0" style="background: #0f5257; color: var(--cream)"></section>
+      <section id="c10" class="card clip" data-start="45" data-duration="5" data-track-index="0" style="background: var(--night); color: var(--cream)"></section>
     </div>
     <script>
       const S = window.STATS;
       const C = S.colors;
       const tl = gsap.timeline({ paused: true });
+      // Card slots [start, duration] in seconds; must match each <section>'s data-start/data-duration.
+      const CARD = { c01: [0, 2.5], c02: [2.5, 5], c03: [7.5, 3.5], c04: [11, 4.5], c05: [15.5, 5], c06a: [20.5, 5], c06b: [25.5, 3.5], c07: [29, 5.5], c08: [34.5, 5], c09: [39.5, 5.5], c10: [45, 5] };
+      for (const [id, [st, du]] of Object.entries(CARD)) {
+        const sec = document.getElementById(id);
+        if (+sec.dataset.start !== st || +sec.dataset.duration !== du) throw new Error(`card table out of step with #${id}`);
+      }
+      const at = (id, t) => CARD[id][0] + t;
 
       // Build a card's content from [className, text] pairs (or ready nodes) inside the safe area.
       function el(cls, text, style) {
@@ -130,7 +137,7 @@
       const byDesc = (obj, order = S.order) =>
         order.map((who) => ({ who, value: obj[who] })).sort((a, b) => b.value - a.value);
 
-      // Card 1 — 0.0–2.0
+      // Card 1 — 0–2.5
       {
         const logo = document.createElement("img");
         logo.src = "assets/logo.jpg";
@@ -145,7 +152,7 @@
         egg("c01", "right:-90px; bottom:120px; width:520px; height:430px", 0.2);
       }
 
-      // Card 6a — 13.0–15.8: buggy season
+      // Card 6a — 20.5–25.5: buggy season
       {
         const ON_PINK = { George: "#0b5e46", Raju: "#8a3a00", Duncan: "#3f3a85" };  // runner colours darkened for 3:1 on pink
         const b = S.buggy, f = b.fastest;
@@ -158,14 +165,14 @@
         const fast = el("body", `Fastest buggy run: ${f.who}, ${f.time}, ${f.short}.`);
         const joke = el("joke", "Passenger reviews: pending.");
         card("c06a", [kicker, big, label, split, fast, joke]);
-        slam([kicker, big, label], 13.05);
-        countUp(big, b.total, 13.15, 0.7);
-        slam([split, fast], 13.45);
-        slam(joke, 14.3);
-        egg("c06a", "right:-120px; top:40px; width:420px; height:350px", 13.1);
+        slam([kicker, big, label], at("c06a", 0.09));
+        countUp(big, b.total, at("c06a", 0.27), 0.7);
+        slam([split, fast], at("c06a", 0.8));
+        slam(joke, at("c06a", 2.32));
+        egg("c06a", "right:-120px; top:40px; width:420px; height:350px", at("c06a", 0.18));
       }
 
-      // Card 6b — 15.8–17.5: the one we don't talk about (hard cut)
+      // Card 6b — 25.5–29: the one we don't talk about (hard cut)
       {
         const w = S.buggy.worst;
         const line = el("head", "And one buggy run we don't talk about.", "color: var(--cream)");
@@ -175,12 +182,12 @@
         const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
         const when = el("body", `${dd} ${MONTHS[mo - 1]}`, "color: var(--cream); opacity: 0.8");
         card("c06b", [line, who, where, when]);
-        slam(line, 15.8, 0);
-        tl.fromTo(who, { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "power4.in" }, 16.45);
-        slam([where, when], 16.75);
+        slam(line, at("c06b", 0), 0);
+        tl.fromTo(who, { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "power4.in" }, at("c06b", 1.34));
+        slam([where, when], at("c06b", 1.96));
       }
 
-      // Card 7 — 17.5–21.0: head-to-heads
+      // Card 7 — 29–34.5: head-to-heads
       {
         const h = S.h2h;
         const top = byDesc(h.wins);
@@ -188,19 +195,19 @@
         const label = el("head", "head-to-heads.");
         const sub = el("body", "Judged on form, not who finished first.");
         const winsLabel = el("kicker", "Wins", "margin-top: 16px");
-        const rows = bars(top, 18.4);
+        const rows = bars(top, at("c07", 1.41));
         const joke = el("joke", "Slowest runner. Most wins. The maths stands by it.");
         card("c07", [big, label, sub, winsLabel, ...rows, joke]);
-        slam([big, label, sub, winsLabel], 17.55);
-        countUp(big, h.contests, 17.6, 0.6);
-        slam(joke, 19.2);
+        slam([big, label, sub, winsLabel], at("c07", 0.08));
+        countUp(big, h.contests, at("c07", 0.16), 0.6);
+        slam(joke, at("c07", 2.67));
       }
 
       const keyed = (who, n) => `<span style="color:${C[who]}">${who}</span> ${n}`;
       const sortBy = (order, f) => [...order].sort((a, b) => f(b) - f(a));  // stable: ties keep order
       const secs = (t) => t.split(":").reduce((acc, x) => acc * 60 + Number(x), 0);
 
-      // Card 2 — 2.0–4.5: together
+      // Card 2 — 2.5–7.5: together
       {
         const t = S.together;
         const kicker = el("kicker", "Together we ran");
@@ -216,23 +223,23 @@
         });
         const joke = el("joke", `≈ ${t.hours} hours running. Hours of brunch: not tracked.`);
         card("c02", [kicker, grid, joke]);
-        slam(kicker, 2.03);
-        slam([...grid.children], 2.12, 0.08);
-        bigs.forEach(([big, n], i) => countUp(big, n, 2.12 + i * 0.08, 0.7));
-        slam(joke, 3.1);
+        slam(kicker, at("c02", 0.06));
+        slam([...grid.children], at("c02", 0.24), 0.08);
+        bigs.forEach(([big, n], i) => countUp(big, n, at("c02", 0.24) + i * 0.08, 0.7));
+        slam(joke, at("c02", 2.2));
       }
 
-      // Card 3 — 4.5–7.0: who turned up
+      // Card 3 — 7.5–11: who turned up
       {
         const head = el("head", "Who turned up?");
         const sub = el("kicker", `parkruns in ${S.year}`);
-        const rows = bars(byDesc(Object.fromEntries(S.order.map((w) => [w, S.runners[w].runs]))), 4.85);
+        const rows = bars(byDesc(Object.fromEntries(S.order.map((w) => [w, S.runners[w].runs]))), at("c03", 0.49));
         card("c03", [head, sub, ...rows]);
-        slam([head, sub], 4.53);
-        egg("c03", "right:-140px; bottom:60px; width:440px; height:370px", 4.6);
+        slam([head, sub], at("c03", 0.04));
+        egg("c03", "right:-140px; bottom:60px; width:440px; height:370px", at("c03", 0.14));
       }
 
-      // Card 4 — 7.0–10.0: the tourists
+      // Card 4 — 11–15.5: the tourists
       {
         const head = el("head", "The tourists.");
         const sub = el("kicker", "New parkruns");
@@ -244,18 +251,18 @@
           const val = el("val");
           row.appendChild(who);
           row.appendChild(val);
-          countUp(val, r.new, 7.4, 0.8);
+          countUp(val, r.new, at("c04", 0.6), 0.8);
           return row;
         });
         const mv = S.runners.George.most_visited;
         const joke = el("joke", `George found ${mv.short} and stayed. ${mv.n} visits.`);
         card("c04", [head, sub, ...rows, joke]);
-        slam([head, sub], 7.03);
-        slam(rows, 7.3);
-        slam(joke, 8.1);
+        slam([head, sub], at("c04", 0.05));
+        slam(rows, at("c04", 0.45));
+        slam(joke, at("c04", 1.65));
       }
 
-      // Card 5 — 10.0–13.0: fastest
+      // Card 5 — 15.5–20.5: fastest
       {
         const head = el("head", "Fastest of the year.");
         const rows = [...S.order].sort((a, b) => secs(S.runners[a].best) - secs(S.runners[b].best)).map((w) => {
@@ -269,13 +276,13 @@
           .map((w) => `${w} <b>${S.runners[w].pbs}</b>`).join(" · ");
         const joke = el("joke", "Raju: every PB counts double.");
         card("c05", [head, ...rows, pbs, joke]);
-        slam(head, 10.03);
-        slam(rows, 10.2, 0.15);
-        slam(pbs, 10.7);
-        slam(joke, 11.2);
+        slam(head, at("c05", 0.05));
+        slam(rows, at("c05", 0.33), 0.15);
+        slam(pbs, at("c05", 1.17));
+        slam(joke, at("c05", 2));
       }
 
-      // Card 8 — 21.0–24.0: rivalries
+      // Card 8 — 34.5–39.5: rivalries
       {
         const head = el("head", "The rivalries.");
         const rows = S.h2h.rivalries.map((r) => {
@@ -291,12 +298,12 @@
         // Ties keep the agreed copy's order (Raju 4 · Duncan 2 · George 2).
         three.innerHTML = "Three-way: " + sortBy(["Raju", "Duncan", "George"], (w) => tw[w]).map((w) => keyed(w, tw[w])).join(" · ");
         card("c08", [head, ...rows, three]);
-        slam(head, 21.03);
-        slam(rows, 21.25, 0.2);
-        slam(three, 21.8);
+        slam(head, at("c08", 0.05));
+        slam(rows, at("c08", 0.42), 0.2);
+        slam(three, at("c08", 1.9));
       }
 
-      // Card 9 — 24.0–27.0: all three together
+      // Card 9 — 39.5–45: all three together
       {
         const a = S.all_three, r = S.h2h.run_of_year;
         const kicker = el("kicker", "All three, same start line");
@@ -305,13 +312,14 @@
         const span = el("body", `From ${a.first.short} on ${a.first.label} to ${a.last.short} on ${a.last.label}.`);
         const joke = el("joke", `Run of the year: ${r.who} at ${r.short}, ${r.pct_faster}% faster than his form.`);
         card("c09", [kicker, big, label, span, joke]);
-        slam([kicker, big, label], 24.03);
-        countUp(big, a.n, 24.1, 0.6);
-        slam(span, 24.4);
-        slam(joke, 25.0);
+        slam([kicker, big, label], at("c09", 0.06));
+        countUp(big, a.n, at("c09", 0.18), 0.6);
+        slam(span, at("c09", 0.73));
+        slam(joke, at("c09", 1.35));
+        joke.setAttribute("data-hold", "");  // still on purpose: a 12-word line needs its reading time
       }
 
-      // Card 10 — 27.0–30.0: milestones + sign-off
+      // Card 10 — 45–50: milestones + sign-off
       {
         const kicker = el("kicker", "Milestones · runs");
         const runs = (w) => S.milestones.filter((m) => m.who === w && m.kind === "runs").map((m) => m.n);
@@ -334,11 +342,11 @@
         const joke = el("joke", "See you at the funnel, 2027.");
         const small = el("body", `Data to ${S.data_to_label}`, "font-size: 40px; opacity: 0.7");
         card("c10", [kicker, ...rows, note, logo, joke, small]);
-        slam(kicker, 27.03);
-        slam(rows, 27.15, 0.12);
-        slam(note, 27.4);
-        tl.fromTo(logo, { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(2)" }, 27.7);
-        slam([joke, small], 27.75);
+        slam(kicker, at("c10", 0.05));
+        slam(rows, at("c10", 0.25), 0.12);
+        slam(note, at("c10", 0.67));
+        tl.fromTo(logo, { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(2)" }, at("c10", 1.17));
+        slam([joke, small], at("c10", 1.25));
       }
 
       window.__timelines["main"] = tl;

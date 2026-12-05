@@ -42,7 +42,7 @@ The video says so in small print, since four Saturdays and Christmas Day remain.
 
 ## Constraints
 
-- **Format:** 1080×1920, 30 fps, H.264 MP4, silent, ≤ 30 s (initial guideline).
+- **Format:** 1080×1920, 30 fps, H.264 MP4, silent, 50 s (30 s was the initial guideline; retimed so every line can be read).
 - **Instagram safe area:** text only inside the Reels clear band that
   `hyperframes check --safe-zone reels` enforces: 14%–65% down (≈ 270–1,248 px)
   and 6%–94% across. (Was ~220/420/140 px in the first draft; the check's band
@@ -76,6 +76,11 @@ The video says so in small print, since four Saturdays and Christmas Day remain.
 Picked by Raju on 5 Dec 2026: option 1.
 
 ## The script (agreed text)
+
+**Retimed to 50 s on 5 Dec 2026** (Raju chose the reading-time runtime). Card
+slots now, in seconds: 1 0–2.5 · 2 2.5–7.5 · 3 7.5–11 · 4 11–15.5 · 5 15.5–20.5 ·
+6a 20.5–25.5 · 6b 25.5–29 · 7 29–34.5 · 8 34.5–39.5 · 9 39.5–45 · 10 45–50.
+The times in the table below are the original 30 s draft.
 
 Ten cards, 30.0 s. *Italic* lines are the joke beat, landing last on the card.
 Numbers are as of 5 Dec 2026; the script recomputes them.
