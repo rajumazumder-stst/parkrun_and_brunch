@@ -67,7 +67,8 @@ PROVIDER = "ors"
 # triggers it.
 MOVE_THRESHOLD_M = 200
 
-ORS_URL = "https://api.openrouteservice.org/v2/matrix/driving-car"
+# api.openrouteservice.org was retired on 24 Nov 2026 (HTTP 410)
+ORS_URL = "https://api.heigit.org/openrouteservice/v2/matrix/driving-car"
 ORS_CHUNK = 500
 ORS_DELAY_SECONDS = 1.6    # free tier: 40 matrix requests a minute
 TIMEOUT_SECONDS = 60
