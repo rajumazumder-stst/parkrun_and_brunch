@@ -1,6 +1,41 @@
 # Changelog
 
 ## 2026-12-10
+- **Proposal page** (`build_proposal.py`, `proposal_template.html`): the case
+  for M5, written for George and Duncan. Every head-to-head recalculated, with
+  the target-change histogram, flows of 1st/2nd/3rd places, the two calendars,
+  target trends with the reason for each M5 move, runs against targets, the
+  working, a calculator and the scenario counts.
+  Revised the same day: "current method" and "proposed method" throughout;
+  runs behind each target as a table (median and interquartile range); the
+  calculator offers George, Raju or Duncan; the results section filters by
+  runner and mode and by years, and shows any head-to-head as lollipops,
+  current against proposed; the target trend's y-axis can be set; trend and
+  runs default to 2026. `scenario_tree.html` (copied to `output/`) lays out
+  every case for any pattern of equal times and recomputes the page's
+  percentages independently; they match.
+  Then rebuilt as one equal-probability count, ties always included: 4,096
+  tie patterns x every place the new run can land x 13 runs leaving =
+  798,720 scenarios per method, as a tree (place -> run leaving -> the ties
+  that decide it -> one outcome) with counts and shares at every branch. The
+  page's table uses the same scenarios; the target is no longer nudged either
+  side of the 3rd-best, which moved its percentages slightly.
+  Later the same day: any head-to-head shows as two cards side by side,
+  current and proposed, each with the app's scoreline, victory lollipop
+  (shared axis, winning-margin bracket), table and working; the target trend
+  drops its "new Nth-best" labels (the reasons stay in the hover); the
+  working table merges the two place columns into one, highlighted where the
+  place changes; the scenario section drops its ties toggle and always uses
+  the tree's equal-probability counts, with an "All 798,720 scenarios" row.
+- **Proposal reviewed** by four agents: `PROPOSAL_REVIEW.md` records every
+  recommendation, none enacted yet. The scenario counts were verified
+  independently, but weighting ties equally overstates "same" (real windows:
+  M5 24 / 52 / 24, M0 27 / 47 / 26), three short-window claims are false
+  for 4 or fewer runs, and the handicap set 1 target, not 4.
+- **Decline test** in `fairness.py`, the mirror of the improver test: a runner
+  3% slower from week 60. Over 3 seeds M5's target takes 7–8 weeks to ease
+  halfway against M0's 6–7, and 11–12 weeks to ease 90% under both; the
+  decliner's win rate in the next 12 weeks is about the same (34–39% / 37%).
 - **M5 takes M8's handicaps**, George 12% and Duncan 5%, so M8 differs from
   M5 by the buggy floor alone. M5 bridges only 4 targets (no runs of that kind
   in the window), so one winner changed: Lordship Recreation Ground, 7 Mar 2026.

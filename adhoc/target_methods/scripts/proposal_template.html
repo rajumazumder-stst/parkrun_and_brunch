@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Targets from your good days</title>
+<meta name="claude:search" content="A proposal to change how form-adjusted head-to-head target times are set for a small group of parkrunners, comparing the current median method with a 2nd-and-4th-best method. Readers scroll through charts of how winners and targets change, a calendar of results, a scenario table and a small target calculator. It reads like a sports results sheet with a leaderboard, flow diagrams and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly case put to two friends; the finding first, evidence after, trade-offs in plain sight.
+   IDEA: a finish-line results sheet: ruled rows, tabular times, positions.
+   PICTURE: the leaderboard, now against proposed, as one big bar race in the first screen.
+   COLOUR and TYPE: white or near-black, ink, the three runners' own colours; Barlow Condensed over Barlow.
+   LAYOUT: one column of bands up to 1100px, charts full width, section links under the title. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#121314);--ink:light-dark(#17191b,#eceae6);--muted:light-dark(#5d6166,#a3a6aa);
+ --line:light-dark(#e4e2de,#2c2e31);--soft:light-dark(#f4f3f0,#1b1c1e);
+ --harder:light-dark(#b4234b,#f0668a);--same:light-dark(#9a9ea3,#6e7277);--easier:light-dark(#1f6fb2,#5fa8e6);
+ --G:#1b9e77;--R:#d95f02;--D:#7570b3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1100px;margin:0 auto}
+.band+.band{border-top:1px solid var(--line)}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(38px,6vw,56px)}h2{font-size:clamp(28px,4vw,38px);margin-top:.2em}h3{font-size:22px;margin-top:1.4em}
+p,li{max-width:70ch}.muted{color:var(--muted)}.small{font-size:14px}
+.lede{font-size:19px;max-width:62ch}
+nav.scroll{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:18px;font-size:15px}
+nav.scroll a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--line);padding:4px 0}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:5;padding:8px 0;flex-wrap:nowrap;overflow-x:auto}}
+html{scroll-padding-top:72px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.board{border-top:3px solid var(--ink)}
+.brow{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.bname{font:700 22px "Barlow Condensed",sans-serif}
+.bars{display:grid;gap:5px}.bar{height:16px;border-radius:2px}.bar.old{opacity:.35}
+.bnum{text-align:right;font:600 22px "Barlow Condensed",sans-serif;white-space:nowrap}
+.bnum small{display:block;font:500 13px Barlow,sans-serif;color:var(--muted)}
+.key{display:flex;gap:16px;font-size:14px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.key i{display:inline-block;width:22px;height:10px;border-radius:2px;background:var(--ink);vertical-align:middle;margin-right:6px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px;margin-top:26px}
+.fact b{display:block;font:700 34px "Barlow Condensed",sans-serif;line-height:1}
+.fact span{color:var(--muted);font-size:15px}
+.aims{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.aims li{border-left:4px solid var(--line);padding:2px 0 2px 14px;max-width:none}
+.aims b{font-size:17px}
+table{border-collapse:collapse;width:100%}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--muted)}td.n,th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.nrow{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.ntrack{position:relative;height:14px;background:var(--soft);border-radius:2px;margin:3px 0}
+.nbar{position:absolute;top:0;bottom:0;border-radius:2px}.nmed{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink)}
+.nlab{font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.btns button,.seg button{font:600 15px Barlow,sans-serif;min-height:44px;padding:6px 14px;border-radius:22px;border:2px solid var(--c,var(--ink));background:transparent;color:var(--ink);cursor:pointer}
+.btns button[aria-pressed=true]{background:var(--c,var(--ink));color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--easier);outline-offset:2px}
+select,input[type=text]{font:16px Barlow,sans-serif;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+label.chk{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+label.chk input{width:20px;height:20px}
+.fig{position:relative;min-height:380px}.fig.tall{min-height:460px}.fig.short{min-height:300px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.srow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 11.5em;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.stack3{display:flex;height:16px;border-radius:2px;overflow:hidden}.stack3 span{display:block}.stack3.old{height:8px;opacity:.55;margin-top:4px}
+.snum small{display:block;color:var(--muted)}
+.snum{font-size:14px;white-space:nowrap;text-align:right}
+.snum .h{color:var(--harder)}.snum .e{color:var(--easier)}
+.h-bg{background:var(--harder)}.s-bg{background:var(--same)}.e-bg{background:var(--easier)}
+.srow.div{border-top:2px solid var(--ink);margin-top:8px}
+@media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr) 9.5em}.srow .stack3{grid-column:1/-1;order:3}}
+.grid td{text-align:center;padding:4px 2px;font-size:13px;color:#fff;border:1px solid var(--bg)}
+.grid th{font-size:12px;text-align:center;padding:4px 2px}.grid th:first-child{text-align:left}
+.grid td.H{background:var(--harder)}.grid td.S{background:var(--same)}.grid td.E{background:var(--easier)}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px}
+@media(max-width:820px){.calc{grid-template-columns:minmax(0,1fr)}}
+.runs13{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.runs13 input[type=text]{width:6.5em}.runs13 .d{font-size:14px;color:var(--muted)}
+.ladder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ladder ol{list-style:none;padding:0;margin:0}.ladder li{display:flex;justify-content:space-between;gap:8px;padding:3px 8px;border-bottom:1px solid var(--line);font-size:15px}
+.ladder li.pin{font-weight:700;background:var(--soft)}.ladder li.out{text-decoration:line-through;color:var(--muted)}
+.ladder li.in{box-shadow:inset 4px 0 0 var(--ink)}
+.verdict{font:700 26px "Barlow Condensed",sans-serif;margin:16px 0 4px}
+.verdict.harder{color:var(--harder)}.verdict.easier{color:var(--easier)}
+.cal svg{display:block;width:100%}.cal h3{margin-top:0}
+.caldet{min-height:3.5em;padding:10px 12px;background:var(--soft);border-radius:6px;font-size:15px;white-space:pre-line}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.work td{font-size:14px}.work td.how{min-width:22em;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:9px;background:var(--harder);color:#fff;white-space:nowrap}
+.ask{background:var(--ink);color:var(--bg)}.ask .muted{color:inherit;opacity:.75}
+.probe{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+.filters{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:8px 0 4px;padding:10px 12px;background:var(--soft);border-radius:8px}
+.filters .btns{margin:0}.btns button.all{--c:var(--ink)}
+.yscale input{width:5.5em}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:10px}
+.col{min-width:0;border:1px solid var(--line);border-radius:8px;padding:12px}.col h3{margin:0 0 6px;font-size:17px}
+.badge{display:inline-block;font-size:13px;font-weight:500;padding:1px 9px;border-radius:10px;background:var(--soft);margin-left:6px;vertical-align:2px}
+.plchg{background:light-dark(#ffe9c2,#5a4520);font-weight:600;white-space:nowrap}
+.badge.Winner{background:light-dark(#ffd6d6,#5a2626)}.badge.Places{background:light-dark(#ffe9c2,#5a4520)}
+.col .head{font-size:15px;margin:0 0 4px}.col .fig{height:auto}
+.res td,.res th{font-size:14px;padding:4px 6px}.how{font-size:13px;color:var(--muted);padding-left:18px;margin:8px 0 0}
+#h2hsel{max-width:100%}
+.ntab td.n b{font-size:17px}
+@media(prefers-reduced-motion:no-preference){.bar{transition:width .8s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<span class="probe" id="pk-ink" style="color:var(--ink)"></span><span class="probe" id="pk-muted" style="color:var(--muted)"></span>
+<span class="probe" id="pk-line" style="color:var(--line)"></span><span class="probe" id="pk-bg" style="color:var(--bg)"></span>
+<span class="probe" id="pk-harder" style="color:var(--harder)"></span><span class="probe" id="pk-easier" style="color:var(--easier)"></span>
+
+<header class="band"><div class="in">
+ <div class="hero">
+  <div>
+   <h1>Targets from your good days</h1>
+   <p class="lede">A proposal to change how head-to-head targets are set: from the middle of your runs in the last 13 weeks to the midpoint of your <b>2nd and 4th-best</b> of your latest 13 runs. Every head-to-head since <span id="first"></span> recalculated: <b id="nchg"></b> of <span id="nocc"></span> winners change.</p>
+   <p class="muted small">Proposed by Raju · results to <span id="datato"></span> · scoring is unchanged: still % against your own target</p>
+  </div>
+  <div>
+   <div class="board" id="board"></div>
+   <div class="key"><span><i style="opacity:.35"></i>1st places, current method</span><span><i></i>Proposed method</span></div>
+  </div>
+ </div>
+ <div class="facts" id="facts"></div>
+ <nav class="scroll" aria-label="Sections">
+  <a href="#aims">Aims</a><a href="#window">13 runs</a><a href="#rule">The rule</a><a href="#moves">What moves it</a>
+  <a href="#handicap">Buggy handicap</a><a href="#results">Results</a><a href="#trend">Over time</a>
+  <a href="#runs">Each run</a><a href="#working">Working</a><a href="#tradeoffs">Trade-offs</a><a href="#faq">Questions</a><a href="#ask">The ask</a>
+ </nav>
+</div></header>
+
+<section class="band" id="aims"><div class="in">
+ <h2>What the change is for</h2>
+ <ul class="aims" id="aimlist"></ul>
+ <p class="small muted">"Simulated" figures come from made-up runners whose form we control, so the method is the only thing that differs. Each is the average of 150 runs of the simulation, repeated with three random seeds; ranges show the spread.</p>
+</div></section>
+
+<section class="band" id="window"><div class="in">
+ <h2>Every target rests on a similar number of runs</h2>
+ <p>The current method takes the median of <b>every run of that kind in the last 91 days</b>. George and Duncan split their runs between regular and buggy, so each of their targets usually rests on fewer runs than Raju's. The proposed method takes your <b>latest 13 runs of that kind, looking back up to 182 days</b>: regular targets nearly always use the full 13, and buggy targets get more runs than before.</p>
+ <h3>Runs behind each head-to-head target</h3>
+ <div class="scroll"><table class="stack ntab" id="nwin"></table></div>
+ <p class="small muted">Range: the middle half of head-to-heads (from the 25th to the 75th percentile). The proposed method never uses more than 13.</p>
+ <h3>Your target for <span class="nextsat"></span></h3>
+ <div class="scroll"><table class="stack" id="nowtab"></table></div>
+</div></section>
+
+<section class="band" id="rule"><div class="in">
+ <h2>The target is the midpoint of your 2nd and 4th-best</h2>
+ <p>Line up your latest 13 runs from fastest to slowest. Your target is halfway between the 2nd and the 4th. That is a good day, not your best day: one standout run only counts once it is backed up, and a walk or a bad day never counts at all.</p>
+ <ul>
+  <li><b>13 down to 4 runs:</b> midpoint of the 2nd and 4th-best.</li>
+  <li><b>3 runs:</b> midpoint of the 2nd and 3rd. <b>2 runs:</b> midpoint of the two. <b>1 run:</b> that run.</li>
+ </ul>
+ <h3>Try it</h3>
+ <p>Start from someone's latest 13 regular runs, change any time or type a new run, and see next week's target.</p>
+ <div class="btns" id="cbtn"></div>
+ <div class="calc">
+  <div>
+   <div class="runs13" id="runs13"></div>
+   <p class="small muted">Tick the run that leaves next week. In real life it is the oldest.</p>
+  </div>
+  <div>
+   <label for="newrun"><b>Your new run</b></label><br>
+   <input type="text" id="newrun" inputmode="numeric" autocomplete="off" aria-describedby="newhelp"> <span id="newhelp" class="small muted">mm:ss</span>
+   <div id="verdict" class="verdict" aria-live="polite"></div>
+   <p id="verdict2"></p>
+   <div class="ladder"><div><h3>This week</h3><ol id="lad0"></ol></div><div><h3>Next week</h3><ol id="lad1"></ol></div></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="moves"><div class="in">
+ <h2>What moves next week's target</h2>
+ <p><b>A new run faster than the run leaving can only make the target harder or leave it alone. A slower one can only make it easier or leave it alone.</b> Under the proposed method, whether it moves depends on whether either run is among your top four; under the current method's median, on which side of your middle run each falls. Each row counts every run that could leave (13 choices) and every way the 13 times could be spread. The current method is shown on the same 13 runs for comparison (in practice it takes every run in 91 days).</p>
+ <div class="legend"><span><i class="h-bg"></i>Target gets harder (faster)</span><span><i class="s-bg"></i>Stays the same</span><span><i class="e-bg"></i>Gets easier (slower)</span><span>Top bar: proposed · lower bar: current</span></div>
+ <div id="scen"></div>
+ <p class="small muted" id="scennote"></p>
+ <details><summary>Every case, when no two times are equal</summary>
+  <p class="small">Rows: where your new run lands. Columns: which of your 13 leaves the window. H harder · S same · E easier.</p>
+  <h3>Proposed method</h3><div class="scroll"><table class="grid" id="grid5"></table></div>
+  <h3>Current method (median of the 13)</h3><div class="scroll"><table class="grid" id="grid0"></table></div>
+ </details>
+ <h3>Other ways the target moves</h3>
+ <ul>
+  <li><b>Fewer than 13 runs in 182 days:</b> a new run is added and nothing leaves, so the target can only get harder or stay put.</li>
+  <li><b>A week off:</b> if you have fewer than 13 runs, an old run can pass 182 days and leave. The target can then get easier without you running.</li>
+  <li><b>It is steadier week to week:</b> <span id="steady"></span></li>
+ </ul>
+</div></section>
+
+<section class="band" id="handicap"><div class="in">
+ <h2>The buggy handicap, re-measured</h2>
+ <div class="scroll"><table class="stack" id="hctab"></table></div>
+ <p>Measured from each runner's own regular and buggy times since their first parkrun with a buggy. George: 35 buggy and 48 regular runs from 22 Feb 2025; the ways of measuring it agree on 10% to 15%. Duncan: 13 buggy and 27 regular runs from 7 Mar 2026; they agree on about 5%.</p>
+ <p><b>It is only used when there is nothing of that kind to go on</b>: a buggy head-to-head more than 182 days after your last buggy run, when there are no buggy runs to set a target. Then the buggy target is your regular target plus the handicap. (The same works in reverse for a regular run after 182 days of only buggy runs.) Across every head-to-head so far it would have been used <b id="nbr"></b>.</p>
+</div></section>
+
+<section class="band" id="results"><div class="in">
+ <h2>What changes in the results</h2>
+ <div class="filters">
+  <div class="btns" id="xbtn"></div>
+  <label class="chk">From <select id="xy0"></select></label><label class="chk">to <select id="xy1"></select></label>
+ </div>
+ <p class="small muted" id="xnote"></p>
+ <h3>Targets get faster</h3>
+ <p>Each bar counts runners in head-to-heads by how much their target changes. Left of zero, the proposed target is faster.</p>
+ <div class="fig short" id="hist"></div>
+ <h3>Who wins instead</h3>
+ <p>1st places flow from the winner under the current method (left) to the winner under the proposed method (right). A flow from a runner to themselves is a win that stays.</p>
+ <div class="fig" id="sk1"></div>
+ <div class="scroll"><table class="stack" id="gl1"></table></div>
+ <h3>2nd and 3rd places</h3>
+ <div class="two"><div><div class="fig short" id="sk2"></div></div><div><div class="fig short" id="sk3"></div></div></div>
+ <p class="small muted">3rd places only exist in three-way head-to-heads. A dead heat splits its flow evenly.</p>
+ <h3>Every head-to-head, current and proposed</h3>
+ <div class="legend" id="calkey"></div>
+ <div class="two cal"><div><h3>Current method</h3><div id="cal0"></div></div><div><h3>Proposed method</h3><div id="cal5"></div></div></div>
+ <p class="small muted">One square per week; outlined where the winner changes. Tap a square, or pick from the list, to see that head-to-head below.</p>
+ <label class="chk"><select id="h2hsel" aria-label="Head-to-head"></select></label>
+ <h3 id="lttl"></h3>
+ <div class="cols"><div class="col"><h3>Current method<span id="lb0"></span></h3><p class="head" id="lh0"></p><div id="lf0"></div><div class="scroll"><table class="res" id="lt0"></table></div><ul class="how" id="lw0"></ul></div>
+ <div class="col"><h3>Proposed method<span id="lb5"></span></h3><p class="head" id="lh5"></p><div id="lf5"></div><div class="scroll"><table class="res" id="lt5"></table></div><ul class="how" id="lw5"></ul></div></div>
+</div></section>
+
+<section class="band" id="trend"><div class="in">
+ <h2>Targets over time</h2>
+ <p>The dotted line is the current method's target each Saturday, the solid line the proposed method's. Dots are your parkruns. The axis is flipped: faster is higher. Each triangle marks a week the proposed target moved; hover over it to see why.</p>
+ <div class="btns" id="tbtn"></div>
+ <div class="btns yscale"><label class="chk">From <select id="ty0"></select></label><label class="chk">to <select id="ty1"></select></label>
+  <label class="chk">Fastest <input type="text" id="yfast" inputmode="numeric" aria-label="Fastest time on the axis"></label>
+  <label class="chk">Slowest <input type="text" id="yslow" inputmode="numeric" aria-label="Slowest time on the axis"></label>
+  <button type="button" id="yfit">Fit</button></div>
+ <p class="small muted">Type times to set the axis, or drag up or down the axis with a mouse. Fit puts it back.</p>
+ <div class="fig tall" id="tfig"></div>
+</div></section>
+
+<section class="band" id="runs"><div class="in">
+ <h2>Each run against its target</h2>
+ <p>Every parkrun as a % against its target that day: hollow for the current method, filled for the proposed. Higher is better (faster than target). Most runs drop a little, because the proposed targets are faster.</p>
+ <div class="btns" id="rbtn"></div>
+ <div class="btns"><label class="chk">From <select id="ry0"></select></label><label class="chk">to <select id="ry1"></select></label></div>
+ <div class="fig tall" id="rfig"></div>
+</div></section>
+
+<section class="band" id="working"><div class="in">
+ <h2>How each target was worked out</h2>
+ <div class="btns">
+  <label class="chk">Runner <select id="wath"><option value="">Everyone</option></select></label>
+  <label class="chk">Year <select id="wyr"><option value="">All</option></select></label>
+  <label class="chk"><input type="checkbox" id="wchg"> Only where the winner changes</label>
+ </div>
+ <div class="scroll"><table class="work" id="wtab"></table></div>
+ <p><button type="button" id="wmore" style="display:none;font:600 15px Barlow,sans-serif;min-height:44px;padding:6px 14px;border-radius:22px;border:2px solid var(--ink);background:transparent;color:var(--ink)"></button></p>
+</div></section>
+
+<section class="band" id="tradeoffs"><div class="in">
+ <h2>The trade-offs</h2>
+ <p>Any target based on good days favours a steady runner: a consistent runner hits their good day more often. The proposed method also has two side effects worth knowing, both found by simulation with nobody's form changing:</p>
+ <div class="scroll"><table class="stack" id="tradetab"></table></div>
+ <p>Both come from the same place. With fewer runs to choose from, the 2nd and 4th-best sit nearer the middle of your times, so the target is a little easier. Buggy runs always have fewer runs behind them, and so does anyone who runs less often. Methods that move the point with the number of runs were tested too; they remove these edges but are harder to explain. The proposed method was chosen for being simple to check by hand.</p>
+</div></section>
+
+<section class="band" id="faq"><div class="in">
+ <h2>What stays the same, and questions</h2>
+ <ul>
+  <li><b>Scoring:</b> still your time as a % against your own target; the most below target wins. Ties share a place.</li>
+  <li><b>Who is ranked:</b> you still need at least one run in the window, of either kind, to have a target.</li>
+  <li><b>Buggy labels:</b> unchanged; buggy and regular runs still have separate targets.</li>
+  <li><b>Courses:</b> still not adjusted for. A hilly course is as hard as it was.</li>
+ </ul>
+ <h3>Does every past result change?</h3><p>Yes: every head-to-head is recalculated under the proposed method, so the leaderboard and streaks change back to the first head-to-head.</p>
+ <h3>What if I only run 3 times in 6 months?</h3><p>Your target is the midpoint of your 2nd and 3rd-best. With 2 runs, the midpoint of the two; with 1, that run.</p>
+ <h3>Does a walk count?</h3><p>It sits in your 13 but is never among your 2nd to 4th-best, so it doesn't set your target. It does push an older run out of the 13.</p>
+</div></section>
+
+<section class="band ask" id="ask"><div class="in">
+ <h2>What we're asking</h2>
+ <p class="lede">Agree to switch head-to-head targets to the proposed method, with the new buggy handicaps, and recalculate every past head-to-head. The leaderboard of 1st places would read <span id="newboard"></span>.</p>
+ <p class="muted">Reply to Raju with yes, no or questions.</p>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.6.0/plotly.min.js"></script>
+<script>
+{
+const D = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C = D.colors, NAMES = Object.keys(C);
+const fmt = s => { if (s == null) return '–'; s = Math.round(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = String(s%60).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${x}` : `${m}:${x}`; };
+const parse = v => { const p = String(v).trim().split(':').map(Number); if (p.some(isNaN) || p.length < 2 || p.length > 3) return null; return p.reduce((a, b) => a*60 + b, 0); };
+const pc = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2) + '%';
+const med = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n-1)/2] : (s[n/2-1] + s[n/2]) / 2; };
+const col = id => getComputedStyle($('pk-' + id)).color;
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16},${n>>8&255},${n&255},${a})`; };
+const dmy = d => d.split('-').reverse().join('/');
+const F = D.fair.M0.synthetic, G5 = D.fair.M5.synthetic;
+const P = v => Math.round(v * 100) + '%';
+const CUR = 'Current method', PRO = 'Proposed method';
+const FK = Object.keys(D.trend);                       // athlete-mode keys, e.g. "George|buggy"
+const FL = k => D.trend[k].label, FA = k => D.trend[k].ath;
+const YEARS = [...new Set(D.cal.map(o => o.d.slice(0, 4)))];
+const LASTY = YEARS.at(-1);
+const yearSel = (ids, from, onchange) => ids.forEach((id, i) => { $(id).innerHTML = YEARS.map(y => `<option ${y === (i ? LASTY : from) ? 'selected' : ''}>${y}</option>`).join(''); $(id).addEventListener('change', onchange); });
+const inYears = (d, a, b) => { const y = String(d).slice(0, 4); return y >= $(a).value && y <= $(b).value; };
+// Coloured buttons, one per athlete-mode (plus "Everyone" when all is true).
+const buttons = (id, get, set, all) => { $(id).innerHTML = (all ? `<button type="button" class="all" data-k="">Everyone</button>` : '') +
+  FK.map(k => `<button type="button" style="--c:${C[FA(k)]}" data-k="${esc(k)}">${esc(FL(k))}</button>`).join('');
+ const sync = () => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === get()));
+ $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset.k); sync(); } }); sync(); };
+
+// ---------- hero ----------
+$('first').textContent = D.firstH2H; $('datato').textContent = D.dataTo;
+$('nocc').textContent = D.nOcc; $('nchg').textContent = D.verdicts['Winner changed'] || 0;
+document.querySelectorAll('.nextsat').forEach(e => e.textContent = D.nextSat);
+const mx = Math.max(...NAMES.flatMap(n => [D.places.M0[n][0], D.places.M5[n][0]]));
+$('board').innerHTML = NAMES.map(n => { const a = D.places.M0[n], b = D.places.M5[n], d = b[0] - a[0];
+ return `<div class="brow"><div class="bname" style="color:${C[n]}">${esc(n)}</div>
+ <div class="bars"><div class="bar old" style="width:${100*a[0]/mx}%;background:${C[n]}"></div><div class="bar" style="width:${100*b[0]/mx}%;background:${C[n]}"></div></div>
+ <div class="bnum">${a[0]} → ${b[0]}<small>${d > 0 ? '+' : ''}${d} wins</small></div></div>`; }).join('');
+$('newboard').textContent = NAMES.map(n => `${n} ${D.places.M5[n][0]}`).join(', ');
+const hcAll = D.hist.map(h => h.c), harderN = hcAll.filter(c => c < 0).length;
+$('facts').innerHTML = [
+ [`${harderN} of ${hcAll.length}`, 'head-to-head targets get faster'],
+ [`${Math.abs(med(hcAll)).toFixed(1)}%`, 'median change: faster under the proposed method'],
+ [`${D.verdicts['Winner changed'] || 0}`, `of ${D.nOcc} head-to-heads change winner`],
+].map(([b, s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+
+// ---------- aims ----------
+const nw = D.nwin, kk = Object.keys(nw);
+const medTxt = m => kk.map(k => `${nw[k].label} ${nw[k][m].med}`).join(', ');
+const unch = m => Math.round(med(Object.values(D.unchanged).map(u => u[m]).filter(v => v != null)));
+$('steady').textContent = `on a typical runner's line the proposed target doesn't move on ${unch('M5')}% of Saturdays, against ${unch('M0')}% for the current method.`;
+$('aimlist').innerHTML = [
+ ['A similar number of runs behind every target.', `Median runs behind a head-to-head target, current method: ${medTxt('M0')}. Proposed: ${medTxt('M5')}. Buggy targets still rest on fewer, because buggy runs are rarer.`],
+ ['Reward consistency.', `A steady runner beats an equally good but streaky one ${P(G5.steady_vs_streaky_P_steady_wins)} of the time under the proposed method, against ${P(F.steady_vs_streaky_P_steady_wins)} under the current one (simulated). This is deliberate: a good-day target is easier to hit if your good days are frequent.`],
+ ['More challenging targets for improvers.', `When a runner gets 3% faster, they win 60–63% of the next 12 weeks under the proposed method against 63–64% under the current one (simulated). The target catches up a little faster, though not by much.`],
+ ['Slower change when declining.', `When a runner gets 3% slower, the proposed target takes 7–8 weeks to ease halfway, against 6–7 weeks for the current one (simulated). A bad patch has to last before the target follows it.`],
+ ['Less effect from extreme results.', `One standout run never sets the target alone: it moves into your top four and counts as one of four. A walk or a bad day sits outside your top four and doesn't count at all.`],
+].map(([h, t]) => `<li><b>${esc(h)}</b> ${esc(t)}</li>`).join('');
+
+// ---------- runs behind each target ----------
+const rng = s => s.q1 === s.q3 ? `${s.q1}` : `${s.q1}–${s.q3}`;
+$('nwin').innerHTML = `<thead><tr><th>Runner</th><th class="n">Current: median runs</th><th class="n">Current: range</th><th class="n">Proposed: median runs</th><th class="n">Proposed: range</th><th class="n">Head-to-heads</th></tr></thead><tbody>` +
+ kk.map(k => { const f = nw[k]; return `<tr><td style="color:${C[f.ath]};font-weight:600">${esc(f.label)}</td><td class="n">${f.M0.med}</td><td class="n">${rng(f.M0)}</td><td class="n"><b>${f.M5.med}</b></td><td class="n">${rng(f.M5)}</td><td class="n">${f.M5.n}</td></tr>`; }).join('') + '</tbody>';
+$('nowtab').innerHTML = `<thead><tr><th>Runner</th><th class="n">Current</th><th class="n">Runs</th><th class="n">Proposed</th><th class="n">Runs</th><th class="n">Change</th></tr></thead><tbody>` +
+ D.now.map(r => `<tr><td style="color:${C[r.ath]};font-weight:600">${esc(r.label)}</td><td class="n">${fmt(r.M0.t)}${r.M0.bridged ? '*' : ''}</td><td class="n">${r.M0.n}</td><td class="n"><b>${fmt(r.M5.t)}</b>${r.M5.bridged ? '*' : ''}</td><td class="n">${r.M5.n}</td><td class="n">${r.M0.t && r.M5.t ? (r.M5.t < r.M0.t ? '−' : '+') + fmt(Math.abs(r.M5.t - r.M0.t)) : ''}</td></tr>`).join('') + '</tbody>';
+
+// ---------- calculator ----------
+const pair = n => { const b = Math.min(3, n - 1); return [Math.max(0, Math.min(1, b - 1)), b]; };
+const target = ts => { const s = [...ts].sort((a, b) => a - b); if (!s.length) return null; const [i, j] = pair(s.length); return (s[i] + s[j]) / 2; };
+let cwho = 'George', cu = [], leave = 0;
+const ladder = (ts, mark) => { const s = ts.map((t, i) => ({t, i})).sort((a, b) => a.t - b.t), [a, b] = pair(s.length);
+ return s.map((x, r) => `<li class="${r === a || r === b ? 'pin' : ''} ${mark(x.i)}"><span>${r + 1}. ${fmt(x.t)}</span><span class="muted">${r === a ? 'pin A' : r === b ? 'pin B' : ''}</span></li>`).join(''); };
+const calc = () => {
+ cu.forEach((r, i) => { const v = parse($('ct' + i).value); $('ct' + i).setAttribute('aria-invalid', v == null); if (v != null) r.t = v; });
+ const x = parse($('newrun').value); $('newrun').setAttribute('aria-invalid', x == null);
+ const now = cu.map(r => r.t), T = target(now);
+ $('lad0').innerHTML = ladder(now, i => i === leave ? 'out' : '');
+ if (x == null) { $('verdict').textContent = 'Type a time like 21:05'; $('verdict').className = 'verdict'; $('lad1').innerHTML = ''; return; }
+ const next = now.filter((_, i) => i !== leave).concat([x]), T2 = target(next), d = T2 - T;
+ $('lad1').innerHTML = ladder(next, i => i === next.length - 1 ? 'in' : '');
+ const w = d < 0 ? 'harder' : d > 0 ? 'easier' : 'same';
+ $('verdict').className = 'verdict ' + w;
+ $('verdict').textContent = `Next week's target ${fmt(T2)}: ` + (w === 'same' ? 'the same' : `${w} by ${Math.abs(d) < 60 ? +Math.abs(d).toFixed(1) + ' s' : fmt(Math.abs(d))}`);
+ $('verdict2').textContent = `This week's target is ${fmt(T)}. Your ${fmt(x)} ${x < T ? 'beats it by ' + (100 * (T - x) / T).toFixed(2) + '%' : x === T ? 'equals it' : 'misses it by ' + (100 * (x - T) / T).toFixed(2) + '%'}. The ${fmt(now[leave])} from ${cu[leave].d} leaves.`;
+};
+const loadCalc = () => { cu = D.calcu[cwho].map(r => ({...r})); leave = 0;
+ $('runs13').innerHTML = cu.map((r, i) => `<input type="radio" name="leave" id="lv${i}" value="${i}" ${i ? '' : 'checked'} aria-label="This run leaves next week">
+  <label class="d" for="lv${i}">${esc(r.d)}</label><input type="text" id="ct${i}" value="${fmt(r.t)}" inputmode="numeric" aria-label="Time on ${esc(r.d)}">`).join('');
+ $('newrun').value = fmt(Math.round(target(cu.map(r => r.t)) - 5)); calc(); };
+$('cbtn').innerHTML = NAMES.map(n => `<button type="button" style="--c:${C[n]}" data-k="${n}">${n}</button>`).join('');
+const csync = () => $('cbtn').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === cwho));
+$('cbtn').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cwho = b.dataset.k; csync(); loadCalc(); } });
+$('runs13').addEventListener('input', calc); $('newrun').addEventListener('input', calc);
+$('runs13').addEventListener('change', e => { if (e.target.name === 'leave') { leave = +e.target.value; calc(); } });
+csync(); loadCalc();
+
+// ---------- scenarios ----------
+const bar3 = (r, cls, who) => `<div class="stack3 ${cls}" role="img" aria-label="${who}: ${r.harder}% harder, ${r.same}% same, ${r.easier}% easier"><span class="h-bg" style="width:${r.harder}%"></span><span class="s-bg" style="width:${r.same}%"></span><span class="e-bg" style="width:${r.easier}%"></span></div>`;
+// Every scenario equally likely, ties included: the scenario tree's counts. The 'all' row totals every place a new run can land.
+const scen = () => { const rows = D.scen.M5, old = Object.fromEntries(D.scen.M0.map(r => [r.k, r]));
+ $('scen').innerHTML = rows.map(r => { const o = old[r.k]; return `<div class="srow ${r.k === 'target' || r.k === '1' ? 'div' : ''}"><div>${r.k === 'all' ? `<b>${esc(r.label)}</b>` : esc(r.label)}</div>
+  <div>${bar3(r, '', 'Proposed')}${o ? bar3(o, 'old', 'Current') : ''}</div>
+  <div class="snum">Proposed: <span class="h">${r.harder}%</span> · ${r.same}% · <span class="e">${r.easier}%</span>${o ? `<small>Current: ${o.harder}% · ${o.same}% · ${o.easier}%</small>` : ''}</div></div>`; }).join('');
+ $('scennote').textContent = 'Times are in whole seconds, so equal times happen. Every way 13 times can tie (4,096 patterns), the new run in any gap or equal to any time, and any of the 13 leaving: each scenario counts once. Ties make "same" more common: a run that leaves can be replaced by its twin.'; };
+scen();
+const pl = ['Faster than your best', 'Between best and 2nd', 'Between 2nd and 3rd', 'Between 3rd and 4th', ...Array.from({length: 9}, (_, i) => `Between ${i + 4}th and ${i + 5}th`), 'Slower than 13th'];
+['M5', 'M0'].forEach(m => { $('grid' + m[1]).innerHTML = `<thead><tr><th>New run</th>${Array.from({length: 13}, (_, i) => `<th>${i ? i + 1 : 'best'}</th>`).join('')}</tr></thead><tbody>` +
+ D.grid[m].map((r, i) => `<tr><th>${pl[i]}</th>${r.map(c => `<td class="${c}">${c}</td>`).join('')}</tr>`).join('') + '</tbody>'; });
+
+// ---------- handicap ----------
+$('hctab').innerHTML = `<thead><tr><th>Runner</th><th class="n">Current</th><th class="n">Proposed</th></tr></thead><tbody>` +
+ Object.entries(D.handicap).map(([n, [a, b]]) => `<tr><td style="color:${C[n]};font-weight:600">${n}</td><td class="n">${Math.round(a*100)}%</td><td class="n"><b>${Math.round(b*100)}%</b></td></tr>`).join('') + '</tbody>';
+$('nbr').textContent = `for ${D.bridged.M5} runners' targets (the current method used it ${D.bridged.M0} times)`;
+
+// ---------- chart plumbing ----------
+const draws = [];
+const base = (extra = {}) => ({paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+ font: {family: 'Barlow, system-ui, sans-serif', size: 14, color: col('ink')}, margin: {t: 10, r: 10, b: 44, l: 56},
+ hoverlabel: {bgcolor: col('bg'), bordercolor: col('line'), font: {color: col('ink')}}, showlegend: false, ...extra});
+const ax = (o = {}) => ({gridcolor: col('line'), zerolinecolor: col('muted'), linecolor: col('line'), fixedrange: true, ...o});
+const CFG = {displayModeBar: false, responsive: true};
+const narrow = () => innerWidth < 600;
+
+// ---------- results: one filter for everything in the section ----------
+let xsel = '';
+yearSel(['xy0', 'xy1'], YEARS[0], () => drawResults());
+buttons('xbtn', () => xsel, k => { xsel = k; drawResults(); }, true);
+const occOK = o => inYears(o.d, 'xy0', 'xy1') && (!xsel || o.p.some(p => `${p.a}|${p.m}` === xsel));
+const flows = (occs, place) => { const f = new Map(), gl = Object.fromEntries(NAMES.map(n => [n, [0, 0]]));
+ occs.forEach(o => { const a = o.p.filter(p => p.l0 === place).map(p => p.a), c = o.p.filter(p => p.l5 === place).map(p => p.a);
+  c.filter(n => !a.includes(n)).forEach(n => gl[n][0]++); a.filter(n => !c.includes(n)).forEach(n => gl[n][1]++);
+  a.forEach(x => c.forEach(y => { const k = x + '|' + y; f.set(k, (f.get(k) || 0) + 1 / (a.length * c.length)); })); });
+ return {flows: [...f].map(([k, w]) => [...k.split('|'), Math.round(w * 100) / 100]), gl}; };
+const sankey = (id, p, occs) => { const f = flows(occs, p).flows;
+ if (!f.length) { Plotly.purge(id); $(id).textContent = `No ${p === 1 ? '1st' : p === 2 ? '2nd' : '3rd'} places in this selection.`; return; }
+ Plotly.react(id, [{type: 'sankey', arrangement: 'fixed', node: {label: narrow() ? NAMES.concat(NAMES) : NAMES.map(n => n + ' (current)').concat(NAMES.map(n => n + ' (proposed)')),
+   color: NAMES.concat(NAMES).map(n => C[n]), pad: 18, thickness: 16, x: NAMES.map(() => 0.001).concat(NAMES.map(() => 0.999)), line: {width: 0}},
+  link: {source: f.map(r => NAMES.indexOf(r[0])), target: f.map(r => 3 + NAMES.indexOf(r[1])), value: f.map(r => r[2]),
+   color: f.map(r => rgba(C[r[0]], r[0] === r[1] ? 0.18 : 0.55)), hovertemplate: '%{source.label} → %{target.label}: %{value}<extra></extra>'}}],
+  base({margin: {t: 26, r: 8, b: 8, l: 8}, title: {text: p === 1 ? '' : (p === 2 ? '2nd places' : '3rd places'), font: {size: 16}, x: 0.5, y: 0.99}}), CFG); };
+function drawResults() {
+ const occs = D.cal.filter(occOK), hs = D.hist.filter(h => String(h.y) >= $('xy0').value && String(h.y) <= $('xy1').value && (!xsel || `${h.ath}|${h.mode}` === xsel));
+ const chg = occs.filter(o => o.v === 'Winner changed').length;
+ $('xnote').textContent = `${occs.length} head-to-heads${xsel ? ` with ${FL(xsel)}` : ''}, ${$('xy0').value}–${$('xy1').value}: ${chg} change winner.`;
+ if (hs.length) Plotly.react('hist', NAMES.map(n => ({type: 'histogram', name: n, x: hs.filter(h => h.ath === n).map(h => h.c), xbins: {size: 0.5}, marker: {color: C[n]},
+  hovertemplate: `${n}: %{y} targets, %{x}<extra></extra>`})), base({barmode: 'stack', showlegend: true, legend: {orientation: 'h', y: 1.12},
+  xaxis: ax({title: 'Change in target, % (left = faster under the proposed method)', ticksuffix: '%'}), yaxis: ax({title: 'Targets'}),
+  shapes: [{type: 'line', x0: 0, x1: 0, y0: 0, y1: 1, yref: 'paper', line: {color: col('ink'), width: 1.5}}]}), CFG);
+ else { Plotly.purge('hist'); $('hist').textContent = 'No targets in this selection.'; }
+ [1, 2, 3].forEach(p => sankey('sk' + p, p, occs));
+ const gl = flows(occs, 1).gl;
+ $('gl1').innerHTML = `<thead><tr><th>Runner</th><th class="n">1sts gained</th><th class="n">1sts lost</th><th class="n">Net</th></tr></thead><tbody>` +
+  NAMES.map(n => `<tr><td style="color:${C[n]};font-weight:600">${n}</td><td class="n">${gl[n][0]}</td><td class="n">${gl[n][1]}</td><td class="n"><b>${gl[n][0] - gl[n][1] > 0 ? '+' : ''}${gl[n][0] - gl[n][1]}</b></td></tr>`).join('') + '</tbody>';
+ drawCals(); fillH2H();
+}
+
+// ---------- calendar ----------
+const wk = s => { const [y, m, d] = s.split('-').map(Number), doy = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 864e5) + 1; return [y, Math.floor((doy - 1) / 7) + 1]; };
+$('calkey').innerHTML = NAMES.map(n => `<span><i style="background:${C[n]}"></i>${n} won</span>`).join('') + `<span><i style="border:2px solid var(--ink)"></i>winner changes</span>`;
+const plMark = ['', '1st', '2nd', '3rd'];
+const lineOf = (o, s) => [...o.p].sort((a, b) => a['l' + s] - b['l' + s]).map(p => `${plMark[p['l' + s]]} ${p.a}${p.m === 'buggy' ? ' 🛒' : ''} ${pc(p['p' + s])}`).join(', ');
+function drawCal(id, key) { const el = $(id), W = el.clientWidth || 500, lab = 36, cell = (W - lab) / 53, g = Math.max(1, cell * .14), rh = cell + 3;
+ const weeks = new Map(); D.cal.filter(occOK).forEach(o => { const [y, w] = wk(o.d), k = y + '-' + w; if (!weeks.has(k)) weeks.set(k, {items: [], win: new Set(), chg: false});
+  const e = weeks.get(k); e.items.push(o); o[key].forEach(n => e.win.add(n)); if (o.v === 'Winner changed') e.chg = true; });
+ const years = YEARS.filter(y => y >= $('xy0').value && y <= $('xy1').value).map(Number).sort((a, b) => b - a), H = years.length * rh + 4;
+ const ink = col('ink'), empty = col('line'); let s = '';
+ years.forEach((y, r) => { const top = r * rh + 2; s += `<text x="0" y="${top + cell * .8}" font-size="${Math.min(12, cell * 1.2)}" fill="${col('muted')}">${y}</text>`;
+  for (let w = 1; w <= 53; w++) { const x = lab + (w - 1) * cell, e = weeks.get(y + '-' + w), c = cell - g;
+   if (!e) { s += `<rect x="${x}" y="${top}" width="${c}" height="${c}" rx="1.5" fill="${empty}" opacity=".6"/>`; continue; }
+   const win = NAMES.filter(n => e.win.has(n)), last = e.items.at(-1);
+   s += `<g data-d="${last.d}" data-ev="${esc(last.ev)}" style="cursor:pointer"><title>${esc(e.items.map(o => `${dmy(o.d)} ${o.ev}: ${lineOf(o, key === 'w0' ? '0' : '5')}`).join('\n'))}</title>`;
+   if (win.length > 1) s += `<polygon points="${x},${top} ${x + c},${top} ${x},${top + c}" fill="${C[win[0]]}"/><polygon points="${x + c},${top} ${x + c},${top + c} ${x},${top + c}" fill="${C[win[1]]}"/>`;
+   else s += `<rect x="${x}" y="${top}" width="${c}" height="${c}" rx="1.5" fill="${C[win[0]] || empty}"/>`;
+   if (e.chg) s += `<rect x="${x - .5}" y="${top - .5}" width="${c + 1}" height="${c + 1}" rx="2" fill="none" stroke="${ink}" stroke-width="1.6"/>`;
+   s += '</g>'; } });
+ el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Head-to-head calendar, ${key === 'w0' ? CUR : PRO}">${s}</svg>`; }
+const drawCals = () => { drawCal('cal0', 'w0'); drawCal('cal5', 'w5'); };
+['cal0', 'cal5'].forEach(id => { $(id).addEventListener('click', ev => { const g = ev.target.closest('g[data-d]'); if (g) { $('h2hsel').value = g.dataset.d + '|' + g.dataset.ev; drawLolli(); } });
+ new ResizeObserver(() => drawCal(id, id === 'cal0' ? 'w0' : 'w5')).observe($(id)); });
+
+// ---------- one head-to-head: lollipops, current against proposed ----------
+const okey = o => o.d + '|' + o.ev;
+function fillH2H() { const keep = $('h2hsel').value, occs = D.cal.filter(occOK).reverse();
+ $('h2hsel').innerHTML = occs.map(o => `<option value="${esc(okey(o))}">${dmy(o.d)} · ${esc(o.ev)} · ${esc(o.cls)}${o.v === 'Winner changed' ? ' · winner changes' : ''}</option>`).join('');
+ $('h2hsel').value = occs.some(o => okey(o) === keep) ? keep : occs.length ? okey(occs[0]) : '';
+ drawLolli(); }
+$('h2hsel').addEventListener('change', () => drawLolli());
+const MEDAL = ['', '🥇', '🥈', '🥉'], BASIS = {nonbuggy: 'regular', buggy: '🛒', 'nonbuggy+handicap': 'regular + handicap', 'buggy-handicap': '🛒 ÷ handicap'};
+// One method's side of a head-to-head, ranked by its own places: winner first, as the app draws it.
+const side = (o, k) => [...o.p].map(p => ({...p, pl: p['l' + k], pct: p['p' + k], tg: p['t' + k], n: p['n' + k], b: p['b' + k],
+ how: (D.calc.find(r => r.d === o.d && r.ev === o.ev && r.ath === p.a) || {})['h' + k]})).sort((a, b) => a.pl - b.pl || a.pct - b.pct);
+const nm = p => p.a + (p.m === 'buggy' ? ' 🛒' : '');
+// The app's scoreline (parkrun_ui._h2h_headline), percentages and margins to 2 dp.
+function headline(d) { const win = d.filter(p => p.pl === 1), w = win[0], speed = `${Math.abs(w.pct).toFixed(2)}% ${w.pct <= 0 ? 'faster' : 'slower'} than form`;
+ let s = win.length > 1 ? `🥇 <b>${win.map(p => esc(nm(p))).join(' &amp; ')}</b> share 1st — both ${speed}`
+  : `🥇 <b>${esc(nm(w))}</b> takes it — ${speed}, ${(d[1].pct - w.pct).toFixed(2)} points clear of ${esc(nm(d[1]))}`;
+ const t = d.find(p => p.pl >= 3);
+ if (t) { s += t.pct <= 0 ? `; <b>${esc(nm(t))}</b> still beat their form in 3rd (${pc(t.pct)})` : `; <b>${esc(nm(t))}</b> trails in 3rd, ${t.pct.toFixed(2)}% off form`;
+  s += win.length > 1 ? ` — ${(t.pct - w.pct).toFixed(2)} pts behind the joint winners` : ` — ${(t.pct - d[1].pct).toFixed(2)} pts behind 2nd, ${(t.pct - w.pct).toFixed(2)} pts behind 1st`; }
+ return s; }
+// The app's victory lollipop (parkrun_ui._victory_fig): reversed axis, winning margin bracketed under the winner.
+function victory(el, d, range) { const tr = [], grey = col('muted'), n = d.length, shapes = [{type: 'line', x0: 0, x1: 0, y0: 0, y1: 1, yref: 'paper', line: {color: grey, width: 1}}], ann = [];
+ d.forEach((p, i) => { const c = C[p.a];
+  tr.push({x: [0, p.pct], y: [i, i], mode: 'lines', line: {color: c, width: 3}, hoverinfo: 'skip'},
+   {x: [p.pct], y: [i], mode: 'markers+text', marker: {size: 13, color: c, line: {width: 2, color: col('bg')}}, text: [pc(p.pct)], textposition: p.pct <= 0 ? 'middle right' : 'middle left', cliponaxis: false,
+    hovertemplate: `<b>${esc(p.a)}</b><br>Target: ${fmt(p.tg)} (${BASIS[p.b] || ''})<br>Actual: ${fmt(p.t)}<br>${pc(p.pct)} vs form<extra></extra>`}); });
+ if (d.filter(p => p.pl === 1).length === 1 && n > 1) { const [w, ru] = d, ln = {color: grey, width: 1};
+  shapes.push({type: 'line', x0: ru.pct, x1: w.pct, y0: -0.45, y1: -0.45, line: ln}, ...[ru.pct, w.pct].map(x => ({type: 'line', x0: x, x1: x, y0: -0.45, y1: -0.28, line: ln})));
+  ann.push({x: (w.pct + ru.pct) / 2, y: -0.75, text: `winning margin ${(ru.pct - w.pct).toFixed(2)} pts`, showarrow: false, font: {size: 12, color: grey}}); }
+ $(el).style.height = (120 + 52 * n) + 'px';
+ Plotly.react(el, tr, base({height: 120 + 52 * n, margin: {t: 16, b: 8, l: 8, r: 8}, shapes, annotations: ann,
+  xaxis: ax({range, ticksuffix: '%', title: {text: '← slower than form · faster than form →', font: {size: 12, color: grey}}}),
+  yaxis: ax({tickvals: d.map((_, i) => i), ticktext: d.map(p => `${MEDAL[p.pl]} ${nm(p)}`), range: [n - 0.5, -1.1], zeroline: false, showgrid: false, automargin: true})}), CFG); }
+function drawLolli() { const o = D.cal.find(x => okey(x) === $('h2hsel').value);
+ if (!o) { ['0', '5'].forEach(k => { Plotly.purge('lf' + k); ['lh', 'lt', 'lw', 'lb'].forEach(x => $(x + k).innerHTML = ''); }); $('lttl').textContent = 'No head-to-heads in this selection.'; return; }
+ $('lttl').textContent = `${dmy(o.d)} · ${o.ev} · ${o.cls}`;
+ const all = o.p.flatMap(p => [p.p0, p.p5]), lo = Math.min(0, ...all), hi = Math.max(0, ...all), pad = Math.max(1, (hi - lo) * 0.3), range = [hi + pad, lo - pad];
+ const badge = o.v === 'Winner changed' ? 'Winner' : o.v === 'Places changed' ? 'Places' : '';
+ ['0', '5'].forEach(k => { const d = side(o, k);
+  $('lb' + k).innerHTML = k === '5' && badge ? `<span class="badge ${badge}">${esc(o.v)}</span>` : '';
+  $('lh' + k).innerHTML = headline(d);
+  victory('lf' + k, d, range);
+  $('lt' + k).innerHTML = `<tr><th></th><th>Runner</th><th class="n">Time</th><th class="n">Target</th><th class="n">vs form</th><th>Basis</th><th class="n">Runs</th></tr>` +
+   d.map(p => `<tr><td>${MEDAL[p.pl]}</td><td style="color:${C[p.a]};font-weight:600">${esc(nm(p))}</td><td class="n">${fmt(p.t)}</td><td class="n">${fmt(p.tg)}</td><td class="n">${pc(p.pct)}</td><td>${BASIS[p.b] || ''}</td><td class="n">${p.n}</td></tr>`).join('');
+  $('lw' + k).innerHTML = d.filter(p => p.how).map(p => `<li><b>${esc(nm(p))}</b>: ${esc(p.how)}</li>`).join(''); }); }
+
+// ---------- target over time ----------
+let tsel = FK[0], rsel = FK[0], yman = null;
+yearSel(['ty0', 'ty1'], LASTY, () => { yman = null; drawTrend(); });
+yearSel(['ry0', 'ry1'], LASTY, () => drawRuns());
+const mmss = (lo, hi) => { const st = hi - lo > 900 ? 120 : hi - lo > 300 ? 60 : 30, v = []; for (let t = Math.ceil(lo / st) * st; t <= hi; t += st) v.push(t); return {tickvals: v, ticktext: v.map(fmt)}; };
+const setY = () => { const a = parse($('yfast').value), b = parse($('yslow').value); if (a != null && b != null && b > a) { yman = [a, b]; drawTrend(); } };
+['yfast', 'yslow'].forEach(id => $(id).addEventListener('change', setY));
+$('yfit').addEventListener('click', () => { yman = null; drawTrend(); });
+function drawTrend() { const f = D.trend[tsel], c = C[f.ath], inY = d => inYears(d, 'ty0', 'ty1');
+ const idx = f.sats.map((d, i) => i).filter(i => inY(f.sats[i])), X = idx.map(i => f.sats[i]);
+ const l0 = idx.map(i => f.M0[i]), l5 = idx.map(i => f.M5[i]), runs = f.runs.filter(r => inY(r.d));
+ const vals = [...l0, ...l5].filter(v => v != null);
+ if (!vals.length) { Plotly.purge('tfig'); $('tfig').textContent = 'No targets in these years.'; return; }
+ const fitLo = Math.min(...vals, ...runs.map(r => r.t)) - 15, fitHi = Math.max(...vals) * 1.08;
+ const [lo, hi] = yman || [fitLo, fitHi];
+ $('yfast').value = fmt(lo); $('yslow').value = fmt(hi);
+ const why = idx.filter(i => f.why[i]);
+ const tr = [
+  {x: X, y: l0, mode: 'lines', line: {color: c, width: 1.6, dash: 'dot', shape: 'hv'}, hovertemplate: `${CUR} %{x|%d %b %Y}: %{customdata}<extra></extra>`, customdata: l0.map(fmt), connectgaps: false},
+  {x: X, y: l5, mode: 'lines', line: {color: c, width: 3, shape: 'hv'}, hovertemplate: `${PRO} %{x|%d %b %Y}: %{customdata}<extra></extra>`, customdata: l5.map(fmt), connectgaps: false},
+  {x: runs.map(r => r.d), y: runs.map(r => r.t), mode: 'markers', marker: {color: rgba(c, .25), size: 7, line: {color: c, width: 1}}, cliponaxis: true,
+   hovertemplate: '%{customdata}<extra></extra>', customdata: runs.map(r => `<b>${dmy(r.d)} ${esc(r.ev)}: ${fmt(r.t)}</b><br>${CUR}: ${fmt(r.t0)} (${r.n0 ?? 0} runs) ${pc(r.p0)}<br>${PRO}: ${fmt(r.t5)} (${r.n5 ?? 0} runs) ${pc(r.p5)}${r.b5 ? ' via the buggy handicap' : ''}`)},
+  ...['harder', 'easier'].map(w => { const ii = why.filter(i => f.why[i].dir === w);
+   return {x: ii.map(i => f.sats[i]), y: ii.map(i => f.M5[i]), mode: 'markers', marker: {symbol: w === 'harder' ? 'triangle-up' : 'triangle-down', size: 11, color: col(w)},
+    hovertemplate: '%{x|%d %b %Y}<br>%{customdata}<extra></extra>', customdata: ii.map(i => esc(f.why[i].text))}; })];
+ Plotly.react('tfig', tr, base({hovermode: 'closest', dragmode: 'zoom', xaxis: ax({type: 'date'}),
+  yaxis: ax({range: [hi, lo], ...mmss(lo, hi), fixedrange: !matchMedia('(hover: hover)').matches, title: narrow() ? '' : 'Time (faster is higher)'})}), CFG); bindT(); }
+// A drag on the axis sets the range; keep the boxes and tick labels in step with it.
+let tbound = false;
+const bindT = () => { if (tbound || !$('tfig').on) return; tbound = true;
+ $('tfig').on('plotly_relayout', e => { const a = e['yaxis.range[0]'], b = e['yaxis.range[1]'];
+  if (a != null && b != null) { yman = [Math.min(a, b), Math.max(a, b)]; drawTrend(); } else if (e['yaxis.autorange']) { yman = null; drawTrend(); } }); };
+
+// ---------- each run against its target ----------
+function drawRuns() { const f = D.trend[rsel], c = C[f.ath], r = f.runs.filter(x => x.p0 != null && x.p5 != null && inYears(x.d, 'ry0', 'ry1'));
+ if (!r.length) { Plotly.purge('rfig'); $('rfig').textContent = 'No runs in these years.'; return; }
+ const seg = {x: [], y: []}; r.forEach(x => { seg.x.push(x.d, x.d, null); seg.y.push(x.p0, x.p5, null); });
+ const lim = Math.max(5, ...r.map(x => Math.max(Math.abs(x.p0), Math.abs(x.p5)))), cap = Math.min(lim, 20);
+ Plotly.react('rfig', [{x: seg.x, y: seg.y, mode: 'lines', line: {color: rgba(c, .5), width: 1}, hoverinfo: 'skip'},
+  {x: r.map(x => x.d), y: r.map(x => x.p0), mode: 'markers', marker: {size: 7, color: col('bg'), line: {color: c, width: 1.5}}, hovertemplate: `${CUR}: %{customdata}<extra></extra>`, customdata: r.map(x => `${pc(x.p0)} against ${fmt(x.t0)}`)},
+  {x: r.map(x => x.d), y: r.map(x => x.p5), mode: 'markers', marker: {size: 7, color: c},
+   hovertemplate: '%{customdata}<extra></extra>', customdata: r.map(x => `<b>${dmy(x.d)} ${esc(x.ev)}: ${fmt(x.t)}</b><br>${PRO}: ${pc(x.p5)} against ${fmt(x.t5)}<br>${CUR}: ${pc(x.p0)} against ${fmt(x.t0)}`)}],
+  base({hovermode: 'closest', xaxis: ax({type: 'date'}), yaxis: ax({range: [cap, -Math.min(lim, 15)], ticksuffix: '%', title: narrow() ? '' : '% against target (faster is higher)'}),
+   shapes: [{type: 'line', x0: 0, x1: 1, xref: 'paper', y0: 0, y1: 0, line: {color: col('ink'), width: 1}}]}), CFG); }
+buttons('tbtn', () => tsel, k => { tsel = k; yman = null; drawTrend(); });
+buttons('rbtn', () => rsel, k => { rsel = k; drawRuns(); });
+
+// ---------- working ----------
+$('wath').innerHTML += FK.map(k => `<option value="${esc(k)}">${esc(FL(k))}</option>`).join('');
+$('wyr').innerHTML += YEARS.map(y => `<option>${y}</option>`).join('');
+let wlim = 60;
+const work = () => { const a = $('wath').value, y = $('wyr').value, ch = $('wchg').checked;
+ const rows = D.calc.filter(r => (!a || `${r.ath}|${r.mode}` === a) && (!y || r.d.startsWith(y)) && (!ch || r.v === 'Winner changed'));
+ $('wtab').innerHTML = `<thead><tr><th>Date</th><th>parkrun</th><th>Runner</th><th class="n">Time</th><th class="n">Current target</th><th class="n">%</th><th class="n">Proposed target</th><th class="n">%</th><th>Place</th><th>How the proposed target was set</th><th>How the current target was set</th></tr></thead><tbody>` +
+  rows.slice(0, wlim).map(r => `<tr><td style="white-space:nowrap">${esc(r.day)}</td><td>${esc(r.ev)}</td><td style="color:${C[r.ath]};font-weight:600;white-space:nowrap">${esc(r.ath)}${r.mode === 'buggy' ? ' 🛒' : ''}</td><td class="n">${r.time}</td>
+   <td class="n">${r.t0}</td><td class="n">${r.p0}</td><td class="n"><b>${r.t5}</b></td><td class="n">${r.p5}</td>${r.pl5 === r.pl0 ? `<td>${plMark[r.pl5]}</td>` : `<td class="plchg" title="Current method: ${plMark[r.pl0]}. Proposed: ${plMark[r.pl5]}.">${plMark[r.pl0]} → ${plMark[r.pl5]}</td>`}
+   <td class="how">${esc(r.h5)}</td><td class="how">${esc(r.h0)}</td></tr>`).join('') + '</tbody>';
+ const more = $('wmore'); more.style.display = rows.length > wlim ? '' : 'none'; more.textContent = `Show more (${rows.length - wlim} left)`; };
+['wath', 'wyr', 'wchg'].forEach(id => $(id).addEventListener('change', () => { wlim = 60; work(); }));
+$('wmore').addEventListener('click', () => { wlim += 120; work(); }); work();
+
+// ---------- trade-offs ----------
+const bm = (m, n) => D.fair[m].by_mode.find(r => r.athlete === n && r.mode === 'buggy');
+$('tradetab').innerHTML = `<thead><tr><th>With nobody's form changing</th><th class="n">Fair</th><th class="n">Current</th><th class="n">Proposed</th></tr></thead><tbody>
+ <tr><td>Steady runner beats an equally good streaky one</td><td class="n">50%</td><td class="n">${P(F.steady_vs_streaky_P_steady_wins)}</td><td class="n"><b>${P(G5.steady_vs_streaky_P_steady_wins)}</b></td></tr>
+ <tr><td>Weekly runner beats one who runs every 3 weeks</td><td class="n">50%</td><td class="n">${P(F.weekly_vs_3weekly_P_weekly_wins)}</td><td class="n"><b>${P(G5.weekly_vs_3weekly_P_weekly_wins)}</b></td></tr>
+ ${['George', 'Duncan'].map(n => `<tr><td>${n}'s buggy runs win their head-to-heads</td><td class="n">${P(bm('M0', n).fair_rate)}</td><td class="n">${P(bm('M0', n).null_win_rate)}</td><td class="n"><b>${P(bm('M5', n).null_win_rate)}</b></td></tr>`).join('')}</tbody>`;
+
+// ---------- draw, and redraw on theme or width change ----------
+draws.push(drawResults, drawTrend, drawRuns);
+const redraw = () => draws.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+new MutationObserver(redraw).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(redraw, 250); });
+redraw();
+}
+</script>
+</body>
+</html>

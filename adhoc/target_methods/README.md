@@ -145,7 +145,20 @@ at work. Under M6 and M7 they drop about as much as the regular ones.
 source ~/Documents/Python\ scripts/env/bin/activate
 python adhoc/target_methods/scripts/build_report.py
 python adhoc/target_methods/scripts/fairness.py        # optional: [seed [out.json]]
+python adhoc/target_methods/scripts/build_proposal.py  # the M5 proposal page for George and Duncan
 ```
+
+`build_proposal.py` writes `output/proposal.html` (gitignored): M0 against M5
+only, from `proposal_template.html` plus the same arithmetic as the report. It
+also counts what one new run does to next week's target, for M5 and for today's
+median over the same 13 runs, every tie pattern weighted equally (4,096 patterns,
+798,720 scenarios per method), and asserts that a run faster than the one leaving
+never makes the target easier. It also copies `scenario_tree.html` to `output/`:
+the same scenarios as a tree, with counts and shares at every branch.
+
+**Not ready to share.** `PROPOSAL_REVIEW.md` lists what four reviews found on
+10 Dec 2026 (factual errors, three decisions for Raju, reader changes, page
+bugs). Work through it before publishing the page.
 
 It writes `output/target_methods.html` (about 7 MB, gitignored; open it
 directly or through `python -m http.server`) and `results/summary.csv`. Run

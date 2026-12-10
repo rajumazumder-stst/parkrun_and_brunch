@@ -137,27 +137,31 @@ def synthetic(method, sims=150):
     # (c) sparse buggy-like edge: weekly vs 1-in-4 chance each week
     out["weekly_vs_sparse25pct_P_weekly_wins"] = np.mean(sum(
         (race(method, synth(0.03), synth(0.03, miss=0.75), late) for _ in range(sims)), []))
-    # (d) reward for real improvement: A improves 3% at week 60, B stable; P(A wins) by window
-    for lo, hi in ((60, 73), (73, 86), (86, 99), (99, 120)):
-        out[f"improver_P_win_wk{lo - 60}-{hi - 61}_after"] = np.mean(sum(
-            (race(method, synth(0.03, step_at=60, step=0.03), synth(0.03), range(lo, hi))
+    # (d) reward for real improvement, and (f) its mirror, a real decline: A gets 3% faster
+    # (or slower) at week 60, B stable; P(A wins) by window. A decliner who wins less for
+    # longer means a target that eases slowly.
+    for who, step in (("improver", 0.03), ("decliner", -0.03)):
+        for lo, hi in ((60, 73), (73, 86), (86, 99), (99, 120)):
+            out[f"{who}_P_win_wk{lo - 60}-{hi - 61}_after"] = np.mean(sum(
+                (race(method, synth(0.03, step_at=60, step=step), synth(0.03), range(lo, hi))
+                 for _ in range(sims)), []))
+        out[f"{who}_P_win_before"] = np.mean(sum(
+            (race(method, synth(0.03, step_at=60, step=step), synth(0.03), range(40, 60))
              for _ in range(sims)), []))
-    out["improver_P_win_before"] = np.mean(sum(
-        (race(method, synth(0.03, step_at=60, step=0.03), synth(0.03), range(40, 60))
-         for _ in range(sims)), []))
     # (e) target lag: weeks after a 3% step until the target has moved 50% / 90% of it
-    lags50, lags90 = [], []
     rule = b.RULES[method]
-    for _ in range(sims):
-        s = synth(0.03, step_at=60, step=0.03)
-        tg = np.array([rule(s, SAT0 + w * 7)[0] for w in range(50, 110)])
-        pre, post = np.nanmedian(tg[:10]), np.nanmedian(tg[-10:])
-        moved = (pre - tg[10:]) / (pre - post)
-        for thr, acc in ((0.5, lags50), (0.9, lags90)):
-            hit = np.nonzero(moved >= thr)[0]
-            acc.append(hit[0] if len(hit) else np.nan)
-    out["lag_weeks_50pct"] = float(np.nanmedian(lags50))
-    out["lag_weeks_90pct"] = float(np.nanmedian(lags90))
+    for who, step in (("", 0.03), ("decline_", -0.03)):
+        lags50, lags90 = [], []
+        for _ in range(sims):
+            s = synth(0.03, step_at=60, step=step)
+            tg = np.array([rule(s, SAT0 + w * 7)[0] for w in range(50, 110)])
+            pre, post = np.nanmedian(tg[:10]), np.nanmedian(tg[-10:])
+            moved = (pre - tg[10:]) / (pre - post)
+            for thr, acc in ((0.5, lags50), (0.9, lags90)):
+                hit = np.nonzero(moved >= thr)[0]
+                acc.append(hit[0] if len(hit) else np.nan)
+        out[f"{who}lag_weeks_50pct"] = float(np.nanmedian(lags50))
+        out[f"{who}lag_weeks_90pct"] = float(np.nanmedian(lags90))
     return {k: round(float(v), 3) for k, v in out.items()}
 
 
