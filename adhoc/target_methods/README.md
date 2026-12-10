@@ -105,7 +105,7 @@ source ~/Documents/Python\ scripts/env/bin/activate
 python adhoc/target_methods/scripts/build_report.py
 ```
 
-It writes `output/target_methods.html` (about 6 MB, gitignored; open it
+It writes `output/target_methods.html` (about 9 MB, gitignored; open it
 directly or through `python -m http.server`) and `results/summary.csv`. Run
 time is about 20 s. It reads the database `parkrun_core.resolve_db()` picks
 (`PARKRUN_DB`, else the local source of truth, else the snapshot), read-only,

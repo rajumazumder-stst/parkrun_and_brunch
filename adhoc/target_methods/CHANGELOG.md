@@ -1,6 +1,23 @@
 # Changelog
 
 ## 2026-12-10
+- **One year filter** for the four charts (how each target moves, target time
+  over time, spread, each run against its target): a from–to range in the
+  pinned bar at the top. It replaces the scatter's year boxes and the spread
+  and lollipop charts' own ranges; target time over time had none.
+- **Target time over time** shows **one runner and kind of run at a time**
+  (five buttons, "George · regular" … "Duncan · buggy", outlined in the
+  runner's colour and tinted when chosen, replace the runner and mode boxes), each with its own y-axis.
+  Hovering a parkrun dot gives its time and, per method ticked, the target
+  set that day, the runs it came from and the % against it: the head-to-head
+  target, bridge included and flagged (the lollipop frames, so the two agree).
+- **Target time over time** gets a dot per actual parkrun time (open for a
+  buggy run), behind a "parkrun times" box. Its y-axis is **flipped**
+  (faster up, as on the spread and lollipop charts) and stops 10% past the
+  slowest target, so George's two walks (54:20, 58:45) are off the bottom.
+- **How each target was worked out** gets a second layout, *Methods side by
+  side*: one row per runner per head-to-head (459) with date, parkrun,
+  runner, time, then each chosen method's target and % against it.
 - Spread and lollipop charts: **y-axis flipped** (`range=[40, -20]`), so
   faster than the target reads up and slower down.
 - **Each run against its target** gets the spread chart's from–to year range;

@@ -509,31 +509,55 @@ def boxes(key: str, opts: dict) -> str:
 DASH = {"M0": "solid", "M1": "dot", "M2": "dash", "M4": "dashdot", "M5": "longdash"}
 
 
-def trend_fig(frames: dict) -> go.Figure:
-    """One line per athlete × mode × method: the target on every Saturday.
-    meta carries the three keys the page's checkboxes filter on."""
-    fig = go.Figure()
-    allt = pd.concat(f["target"] for f in frames.values()).dropna()
+def trend_fig(frames: dict, runs: pd.DataFrame, lolf: dict) -> go.Figure:
+    """One line per athlete × mode × method: the target on every Saturday, and
+    one marker per parkrun run. meta carries the keys the page filters on
+    (meth "runs" for the markers); layout.meta one y-axis per athlete × mode,
+    since the page shows one at a time. Each marker's customdata ends with one
+    line per method (target, runs behind it, % against it) from the lollipop
+    frames, so the page can list only the methods ticked."""
+    fig, axes = go.Figure(), {}
+    start = min(f["sat"].min() for f in frames.values())
+    k = ["athlete_id", "run_date", "event_id"]
     for name, mode in FACETS:
+        d = runs[(runs["athlete_name"] == name) & (runs["mode"] == mode) & (runs["run_date"] >= start)]
+        allt = pd.concat(f.loc[(f["athlete"] == name) & (f["mode"] == mode), "target"] for f in frames.values()).dropna()
+        if not len(d) or not len(allt):
+            continue
+        lines = []
+        for m, lf in lolf.items():
+            x = d[k].merge(lf[k + ["target_seconds", "n_window", "pct", "bridged"]], on=k, how="left")
+            lines.append([f"{m}: no target" if pd.isna(r.target_seconds) else
+                          f"{m}: target {fmt_time(r.target_seconds)} from {int(r.n_window)} "
+                          f"run{'s' * (r.n_window != 1)} · <b>{pct2(r.pct)}</b>"
+                          + (" (via the buggy handicap)" if r.bridged else "") for r in x.itertuples()])
+        fig.add_trace(go.Scatter(
+            x=d["run_date"], y=d["time_seconds"].astype(float), mode="markers", name="parkrun times",
+            meta={"ath": name, "mode": mode, "meth": "runs"},
+            marker=dict(color=ATHLETE_COLORS[name], size=6, opacity=0.55,
+                        symbol="circle" if mode == "nonbuggy" else "circle-open"),
+            customdata=np.column_stack([d["short_name"].fillna(""), d["time_seconds"].map(fmt_time), *lines]),
+            hovertemplate="%{x|%d %b %Y}<br>%{hovertext}<extra></extra>"))   # hovertext set by the page
         for m, f in frames.items():
-            d = f[(f["athlete"] == name) & (f["mode"] == mode)]
-            if d["target"].notna().sum() == 0:
+            t = f[(f["athlete"] == name) & (f["mode"] == mode)]
+            if t["target"].notna().sum() == 0:
                 continue
-            label = f"{name}{' 🛒' if mode == 'buggy' else ''} · {m}"
             fig.add_trace(go.Scatter(
-                x=d["sat"], y=d["target"], mode="lines", name=label,
+                x=t["sat"], y=t["target"], mode="lines", name=f"{METHODS[m]}",
                 meta={"ath": name, "mode": mode, "meth": m},
-                line=dict(color=ATHLETE_COLORS[name], dash=DASH[m],
-                          width=2 if mode == "nonbuggy" else 1.5),
-                opacity=1 if mode == "nonbuggy" else 0.6,
-                customdata=d["target"].map(fmt_time),
-                hovertemplate=f"<b>{label}</b><br>%{{x|%d %b %Y}}: %{{customdata}}<extra></extra>"))
-    step = 120                                    # a tick every 2 minutes
-    ticks = np.arange(allt.min() // step * step, allt.max() + step, step)
+                line=dict(color=ATHLETE_COLORS[name], dash=DASH[m], width=2),
+                customdata=t["target"].map(fmt_time),
+                hovertemplate=f"<b>{m}</b> target<br>%{{x|%d %b %Y}}: %{{customdata}}<extra></extra>"))
+        # Up to 10% past the slowest target: George's two walks (54:20, 58:45) would squash every line.
+        lo = min(allt.min(), d["time_seconds"].min()) - 20
+        hi = allt.max() * 1.1
+        step = 60 if hi - lo < 900 else 120          # a tick every 1 or 2 minutes
+        ticks = np.arange(lo // step * step + step, hi, step)
+        axes[f"{name}|{mode}"] = {"range": [float(hi), float(lo)],     # flipped: faster reads up
+                                  "tickvals": ticks.tolist(), "ticktext": [fmt_time(v) for v in ticks]}
     fig.update_layout(height=520, margin=dict(t=20, b=40, l=60, r=10), hovermode="closest",
-                      legend=dict(font=dict(size=11)),
-                      yaxis=dict(title="target time", tickvals=ticks,
-                                 ticktext=[fmt_time(t) for t in ticks]))
+                      legend=dict(font=dict(size=11)), meta=axes,
+                      yaxis=dict(title="target / parkrun time"))
     return fig
 
 
@@ -587,6 +611,9 @@ def page(summ, occ_index, panels, scatter, spreads, trend, calc, data_to: str,
  .master{{position:sticky;top:0;z-index:10;background:#fafafa;padding:8px 0;border-bottom:1px solid #ddd;
   display:flex;flex-wrap:wrap;gap:10px;align-items:center}} .master fieldset{{background:#fff}}
  table.fits{{margin:8px 0}} table.fits td,table.fits th{{font-size:13px}}
+ .facets{{display:flex;flex-wrap:wrap;gap:6px}}
+ .facets button{{background:#fff;border:1px solid var(--c);border-radius:16px;padding:4px 12px;cursor:pointer;color:#1a1a1a}}
+ .facets button[aria-pressed="true"]{{background:color-mix(in srgb,var(--c) 20%,#fff);border-width:2px;padding:3px 11px;font-weight:600}}
  ul.how{{margin:6px 0 0;padding-left:18px;font-size:12px;color:#444}}
  td.how{{text-align:left;font-size:12px;color:#444;min-width:16em}}
  #calc{{max-height:70vh;overflow:auto;border:1px solid #e3e3e3;border-radius:8px;background:#fff}}
@@ -599,6 +626,8 @@ current method is reproduced exactly before anything is compared. <b>Data to {da
 {len(occ_index)} head-to-heads.</p>
 <div class="master" id="master"><fieldset><legend>Methods shown everywhere on this page</legend>
 {boxes("mmeth", {m: METHODS[m] for m in METHODS})}</fieldset>
+<fieldset><legend>Years: the four charts</legend><label><select id="yfrom">{opts(spread_years, spread_years[0])}</select></label>
+ <label>to <select id="yto">{opts(spread_years, spread_years[-1])}</select></label></fieldset>
 <span class="muted">Each section's own method boxes work inside this choice.</span></div>
 <h2>The methods</h2><div class="cards">{explain}</div>
 <h2>How many results change</h2>
@@ -614,6 +643,8 @@ winner changed › places changed › roster changed (someone ranked or demoted)
  <span id="count" class="muted"></span></div>
 <div class="cols" id="cols"></div>
 <h2>How each target moves</h2>
+<p class="muted">This chart and the next three follow the <b>Years</b> range in the bar at the top: a from–to
+range rather than ticked years, because a spread band left with a hole in it would be filled straight across the hole.</p>
 <p class="muted">One point per runner per head-to-head: the proposed target minus the current one, as a % of the
 current one. <b>Below 0, the proposal sets a faster (harder) target; above 0, a slower (easier) one.</b> Colour is the method, shape the runner (● George, ■ Raju, ◆ Duncan), and an open shape a
 buggy run. Tick boxes to choose points. The lines are least-squares lines of best fit, one per runner,
@@ -622,48 +653,51 @@ mode and method, refitted to the points shown; their equations are in the table 
  <fieldset><legend>Runner</legend>{boxes("ath", {n: n for n in ATHLETE_COLORS})}</fieldset>
  <fieldset><legend>Mode</legend>{boxes("mode", {"nonbuggy": "Regular", "buggy": "Buggy 🛒"})}</fieldset>
  <fieldset><legend>Method</legend>{boxes("meth", {m: m for m in METHODS if m != "M0"})}</fieldset>
- <fieldset><legend>Year</legend>{boxes("year", {y: y for y in years})}</fieldset>
 </div><div id="scatter"></div><div id="fits"></div>
 <h2>Target time over time</h2>
-<p class="muted">Each method's target on every Saturday from the first head-to-head on, per runner and kind of
-run (no bridge, as on the app's Form tab). Colour is the runner, line style the method, and the 🛒 lines are
-the buggy targets. A gap means no runs of that kind in the window. Tick boxes to choose lines; drag to zoom,
-double-click to reset.</p>
+<p class="muted">One runner and kind of run at a time: each method's target on every Saturday from the first
+head-to-head on (no bridge, as on the app's Form tab), line style the method. A gap means no runs of that kind in
+the window. The dots are the actual parkrun times (open for a buggy run); hover one for its time and, for each
+method ticked, the target it was set that day, how many runs that target came from and the % against it. That
+is the head-to-head target, so where the line has a gap it is borrowed through the buggy handicap, and the hover
+says so. <b>The y-axis is flipped: faster times are higher.</b> It stops 10% past the slowest target, so
+George's two walked runs are off the bottom. Drag to zoom, double-click to reset.</p>
 <div class="controls" id="trendctl">
- <fieldset><legend>Runner</legend>{boxes("ath", {n: n for n in ATHLETE_COLORS})}</fieldset>
- <fieldset><legend>Mode</legend>{boxes("mode", {"nonbuggy": "Regular", "buggy": "Buggy 🛒"})}</fieldset>
+ <div class="facets" id="trendfacet">{"".join(
+    f'<button type="button" data-f="{a}|{m}" style="--c:{ATHLETE_COLORS[a]}" aria-pressed="{str(i == 0).lower()}">'
+    f'{a} · {"buggy" if m == "buggy" else "regular"}</button>' for i, (a, m) in enumerate(FACETS))}</div>
  <fieldset><legend>Method</legend>{boxes("meth", {m: m + (" (current)" if m == "M0" else "") for m in METHODS})}</fieldset>
+ <fieldset><legend>Show</legend>{boxes("runs", {"runs": "parkrun times"})}</fieldset>
 </div><div id="trend"></div>
 <h2>Spread of runs around the target</h2>
 <p class="muted">Every Saturday, per runner and kind of run: each run in that method's window, as a % from
 the target it gives that Saturday, from the first head-to-head on. Light band best–worst, dark band Q1–Q3, dotted line the median run,
 solid 0 line the target. Under the current method the dotted line sits on 0 by definition. <b>The y-axis
 is flipped: up is faster than the target</b> (negative), down slower. It stops at −20% and +40% (a walked run would flatten the
-bands); hover for the exact figures, drag to zoom, double-click to reset. The years are a from–to range
-rather than ticked boxes: a band left with a hole in it would be filled straight across the hole.</p>
-<div class="controls" id="spreadctl"><select id="spm"></select>
- <label>Years <select id="spfrom">{opts(spread_years, spread_years[0])}</select></label>
- <label>to <select id="spto">{opts(spread_years, spread_years[-1])}</select></label></div><div id="spread"></div>
+bands); hover for the exact figures, drag to zoom, double-click to reset.</p>
+<div class="controls" id="spreadctl"><select id="spm"></select></div><div id="spread"></div>
 <h2>Each run against its target</h2>
 <p class="muted">Every run from the first head-to-head on, per runner and kind of run: one lollipop per parkrun,
 from the target (0) to the time, as a % of the target the chosen method gives that day. <b>The y-axis is flipped:
 a lollipop pointing up is faster than the target</b> (negative), down slower. This is the head-to-head target, run for every run: where a runner had no runs of that kind in the
 window, the target is borrowed from the other kind through the buggy handicap, drawn as an open circle. A run with
 no runs of either kind in the window has no target and is left out. The y-axis stops at −20% and +40%; hover for the
-exact figure and how the target was worked out, drag to zoom, double-click to reset. The years run from–to, as
-on the spread chart.</p>
+exact figure and how the target was worked out, drag to zoom, double-click to reset.</p>
 <div class="controls" id="lolctl"><fieldset><legend>Target method</legend>{"".join(
     f'<label><input type="radio" name="lolm" value="{m}"{" checked" if m == "M0" else ""}> '
     f'{html.escape(METHODS[m])}</label>' for m in METHODS)}</fieldset>
- <label>Years <select id="lolfrom">{opts(spread_years, spread_years[0])}</select></label>
- <label>to <select id="lolto">{opts(spread_years, spread_years[-1])}</select></label></div><div id="lolli"></div>
+</div><div id="lolli"></div>
 <h2>How each target was worked out</h2>
 <p class="muted">One row per runner per head-to-head per method: the target that decided the result, and the
 runs behind it. A median of an odd number of runs is one run, shown by its date; of an even number, the
 midpoint of the two middle times. M1 and M2 list the best, 2nd and 3rd times, M5 the best to the 4th (or
 fewer, when there were fewer runs). Where a runner had no runs of that kind, the target was borrowed from the other kind through the buggy
-handicap, and the row says so. Tick boxes to choose rows.</p>
+handicap, and the row says so. Tick boxes to choose rows. <b>Methods side by side</b> gives one row per
+runner per head-to-head instead, with each chosen method's target and % against it; a blank means that
+method did not rank the runner.</p>
 <div class="controls" id="calcctl">
+ <fieldset><legend>Layout</legend><label><input type="radio" name="calcview" value="long" checked> One row per method, with the working</label>
+ <label><input type="radio" name="calcview" value="wide"> Methods side by side</label></fieldset>
  <fieldset><legend>Runner</legend>{boxes("ath", {n: n for n in ATHLETE_COLORS})}</fieldset>
  <fieldset><legend>Mode</legend>{boxes("mode", {"nonbuggy": "Regular", "buggy": "Buggy 🛒"})}</fieldset>
  <fieldset><legend>Method</legend>{boxes("meth", {m: m + (" (current)" if m == "M0" else "") for m in METHODS})}</fieldset>
@@ -692,17 +726,14 @@ function show(){{const c=document.getElementById('cols');c.innerHTML='';const p=
 document.getElementById('prev').onclick=()=>{{if(sel.selectedIndex>0){{sel.selectedIndex--;show()}}}};
 document.getElementById('next').onclick=()=>{{if(sel.selectedIndex<sel.options.length-1){{sel.selectedIndex++;show()}}}};
 const MSEL=()=>[...document.querySelectorAll('#master input:checked')].map(i=>i.value);
+const yfrom=document.getElementById('yfrom'),yto=document.getElementById('yto');
+const YRS=()=>[Math.min(+yfrom.value,+yto.value),Math.max(+yfrom.value,+yto.value)];
 fill();
-function filterable(ctl,el,fig){{draw(el,fig,{{displayModeBar:true}});
- const vis=()=>{{const on=k=>[...document.querySelectorAll('#'+ctl+' input[data-k="'+k+'"]:checked')].map(i=>i.value);
-  const a=on('ath'),md=on('mode'),me=on('meth');
-  Plotly.restyle(el,{{visible:fig.data.map(t=>a.includes(t.meta.ath)&&md.includes(t.meta.mode)&&me.includes(t.meta.meth))}})}};
- document.querySelectorAll('#'+ctl+' input').forEach(i=>i.onchange=vis);vis();return vis}}
 const SCOL=D.scatterColors,SYM={{George:'circle',Raju:'square',Duncan:'diamond'}};
 const T0=Date.UTC(D.scatterOrigin,0,1),YR=365.25*864e5,f2=v=>v.toFixed(2);
 function scatterDraw(){{const on=k=>[...document.querySelectorAll('#scatterctl input[data-k="'+k+'"]:checked')].map(i=>i.value);
- const a=on('ath'),md=on('mode'),me=on('meth'),yrs=on('year');
- const pts=D.scatter.filter(p=>a.includes(p.ath)&&md.includes(p.mode)&&me.includes(p.meth)&&yrs.includes(p.date.slice(0,4)));
+ const a=on('ath'),md=on('mode'),me=on('meth'),[y0,y1]=YRS();
+ const pts=D.scatter.filter(p=>{{const y=+p.date.slice(0,4);return a.includes(p.ath)&&md.includes(p.mode)&&me.includes(p.meth)&&y>=y0&&y<=y1}});
  const groups={{}};pts.forEach(p=>{{(groups[p.ath+'|'+p.mode+'|'+p.meth]??=[]).push(p)}});
  const traces=Object.entries(groups).map(([k,g])=>{{const [ath,mode,meth]=k.split('|');return {{type:'scattergl',mode:'markers',
   name:ath+(mode==='buggy'?' 🛒':'')+' · '+meth,x:g.map(p=>p.date),y:g.map(p=>p.chg),
@@ -744,11 +775,20 @@ function scatterDraw(){{const on=k=>[...document.querySelectorAll('#scatterctl i
   +'points start later (the buggy ones start in 2025) it lies outside the data; read the slope, not the start.</p>':'<p class="muted">Not enough points for a line of best fit.</p>'}}
 document.querySelectorAll('#scatterctl input').forEach(i=>i.onchange=scatterDraw);scatterDraw();
 const spm=document.getElementById('spm');M.forEach(m=>opt(spm,m,D.methods[m]));
-const trendVis=filterable('trendctl',document.getElementById('trend'),structuredClone(D.trend));
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c]);
 function calc(){{const on=k=>[...document.querySelectorAll('#calcctl input[data-k="'+k+'"]:checked')].map(i=>i.value);
  const a=on('ath'),md=on('mode'),me=on('meth');
  const rows=D.calc.filter(r=>a.includes(r.ath)&&md.includes(r.mode)&&me.includes(r.meth));
+ if(document.querySelector('#calcctl input[name="calcview"]:checked').value==='wide'){{
+  const ms=M.filter(m=>me.includes(m)),g=new Map();
+  rows.forEach(r=>{{const k=r.date+'|'+r.parkrun+'|'+r.ath;if(!g.has(k))g.set(k,{{r,by:{{}}}});g.get(k).by[r.meth]=r}});
+  document.getElementById('calccount').textContent=g.size+' rows';
+  document.getElementById('calc').innerHTML='<table><tr><th>Date</th><th>parkrun</th><th>Runner</th><th>Time</th>'
+   +ms.map(m=>'<th>'+m+' target</th><th>'+m+' vs target</th>').join('')+'</tr>'
+   +[...g.values()].map(({{r,by}})=>'<tr><td>'+r.day+'</td><td style="text-align:left">'+esc(r.parkrun)+'</td><td style="text-align:left">'
+    +r.ath+(r.mode==='buggy'?' 🛒':'')+'</td><td>'+r.time+'</td>'
+    +ms.map(m=>by[m]?'<td>'+by[m].target+'</td><td>'+by[m].pct+'</td>':'<td></td><td></td>').join('')+'</tr>').join('')+'</table>';
+  return}}
  document.getElementById('calccount').textContent=rows.length+' rows';
  document.getElementById('calc').innerHTML='<table><tr><th>Date</th><th>parkrun</th><th>Runner</th><th>Method</th>'
   +'<th></th><th>Time</th><th>Target</th><th>vs target</th><th>Runs</th><th style="text-align:left">How the target was worked out</th></tr>'
@@ -758,17 +798,25 @@ function calc(){{const on=k=>[...document.querySelectorAll('#calcctl input[data-
 document.querySelectorAll('#calcctl input').forEach(i=>i.onchange=calc);calc();
 // y arrives as plotly's base64 typed array; decode it so it can be sliced to the years chosen.
 const dec=o=>o&&o.bdata?Array.from(new Float64Array(Uint8Array.from(atob(o.bdata),c=>c.charCodeAt(0)).buffer)):o;
-// A copy of fig cut to the years between two selects; a null x (a lollipop stem's break) is kept.
-function byYears(fig,from,to){{const a=Math.min(+from.value,+to.value),b=Math.max(+from.value,+to.value),f=structuredClone(fig);
+// A copy of fig cut to the master year range; a null x (a lollipop stem's break) is kept.
+function byYears(fig){{const [a,b]=YRS(),f=structuredClone(fig);
  f.data.forEach(t=>{{const keep=t.x.map(x=>{{if(x===null)return true;const y=+String(x).slice(0,4);return y>=a&&y<=b}}),k=(v,i)=>keep[i];
   t.y=dec(t.y).filter(k);t.x=t.x.filter(k);if(t.customdata)t.customdata=t.customdata.filter(k)}});return f}}
-const spfrom=document.getElementById('spfrom'),spto=document.getElementById('spto');
-spm.onchange=()=>draw(document.getElementById('spread'),byYears(D.spreads[spm.value],spfrom,spto),{{displayModeBar:true}});
-spfrom.onchange=spto.onchange=spm.onchange;spm.onchange();
+function trendDraw(){{const on=k=>[...document.querySelectorAll('#trendctl input[data-k="'+k+'"]:checked')].map(i=>i.value);
+ const fk=document.querySelector('#trendfacet [aria-pressed="true"]').dataset.f,[a,md]=fk.split('|'),me=on('meth'),rn=on('runs').length>0,f=byYears(D.trend);
+ const mi=M.map((m,i)=>[m,i]).filter(([m])=>me.includes(m));
+ f.data.forEach(t=>{{t.visible=t.meta.ath===a&&t.meta.mode===md&&(t.meta.meth==='runs'?rn:me.includes(t.meta.meth));
+  if(t.meta.meth==='runs')t.hovertext=t.customdata.map(c=>esc(c[0])+'<br>parkrun time <b>'+c[1]+'</b>'+mi.map(([m,i])=>'<br>'+c[2+i]).join(''))}});
+ Object.assign(f.layout.yaxis,f.layout.meta[fk]);
+ draw(document.getElementById('trend'),f,{{displayModeBar:true}})}}
+document.querySelectorAll('#trendctl input').forEach(i=>i.onchange=trendDraw);
+document.querySelectorAll('#trendfacet button').forEach(b=>b.onclick=()=>{{
+ document.querySelectorAll('#trendfacet button').forEach(x=>x.setAttribute('aria-pressed',x===b));trendDraw()}});trendDraw();
+spm.onchange=()=>draw(document.getElementById('spread'),byYears(D.spreads[spm.value]),{{displayModeBar:true}});spm.onchange();
 const lolR=[...document.querySelectorAll('#lolctl input[name="lolm"]')],lolEl=document.getElementById('lolli');
-const lolfrom=document.getElementById('lolfrom'),lolto=document.getElementById('lolto');
-const lolDraw=()=>{{const r=lolR.find(i=>i.checked);if(r)draw(lolEl,byYears(D.lollis[r.value],lolfrom,lolto),{{displayModeBar:true}})}};
-lolR.forEach(i=>i.onchange=lolDraw);lolfrom.onchange=lolto.onchange=lolDraw;lolDraw();
+const lolDraw=()=>{{const r=lolR.find(i=>i.checked);if(r)draw(lolEl,byYears(D.lollis[r.value]),{{displayModeBar:true}})}};
+lolR.forEach(i=>i.onchange=lolDraw);lolDraw();
+yfrom.onchange=yto.onchange=()=>{{scatterDraw();trendDraw();if(!document.getElementById('spread').hidden)spm.onchange();if(!lolEl.hidden)lolDraw()}};
 // The master filter: section method boxes follow it (and hide what it leaves out),
 // the summary rows and spread options too, then every section redraws.
 function applyMaster(){{const ms=MSEL();
@@ -781,7 +829,7 @@ function applyMaster(){{const ms=MSEL();
  lolR.forEach(i=>i.parentElement.hidden=!ms.includes(i.value));
  if(ms.length){{const cur=lolR.find(i=>i.checked);if(!cur||!ms.includes(cur.value))lolR.find(i=>ms.includes(i.value)).checked=true;
   lolEl.hidden=false;lolDraw()}}else lolEl.hidden=true;
- fill();scatterDraw();trendVis();calc()}}
+ fill();scatterDraw();trendDraw();calc()}}
 document.querySelectorAll('#master input').forEach(i=>i.onchange=applyMaster);
 </script></body></html>"""
 
@@ -815,8 +863,8 @@ def main() -> None:
     start = app["run_date"].min()              # the first head-to-head
     frames = {m: spread_frame(runs, series, m, start) for m in METHODS}
     spreads = {m: fig_json(spread_fig(f), lock=False) for m, f in frames.items()}
-    trend = fig_json(trend_fig(frames), lock=False)
     lolf = {m: lolli_frame(runs, series, handicap, m, start) for m in METHODS}
+    trend = fig_json(trend_fig(frames, runs, lolf), lock=False)
     # The lollipops run the head-to-head targets over every run: on head-to-head runs they must agree.
     k = ["event_id", "run_date", "athlete_id"]
     chk = h2h["M0"].merge(lolf["M0"], on=k, suffixes=("", "_l"))
