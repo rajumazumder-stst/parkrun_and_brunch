@@ -1,4 +1,4 @@
-"""Compare head-to-head target methods: the current 91-day median against three
+"""Compare head-to-head target methods: the current 91-day median against four
 proposals, and write one standalone HTML report.
 
     python adhoc/target_methods/scripts/build_report.py
@@ -44,13 +44,16 @@ OUTPUT = TOPIC / "output" / "target_methods.html"
 SUMMARY = TOPIC / "results" / "summary.csv"
 PLOTLY_JS = "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.6.0/plotly.min.js"
 HANDICAP_DEFAULT = 0.15          # parkrun_pipeline.BUGGY_HANDICAP_DEFAULT
-M2_DAYS, M2_RUNS = 182, 13       # M2 and M4: the latest 13 runs within 26 weeks
+M2_DAYS, M2_RUNS = 182, 13       # M2, M4, M5: the latest 13 runs within 26 weeks
+LATEST = ("M2", "M4", "M5")
+PAIR = {"M1": (0, 2), "M2": (0, 2), "M5": (1, 3)}   # 0-based ranks whose midpoint is the target
 
 METHODS = {
     "M0": "Current — 91-day median",
     "M1": "M1 — 91 days, best/3rd-best midpoint",
     "M2": "M2 — last 13 runs in 182 days, best/3rd-best midpoint",
     "M4": "M4 — last 13 runs in 182 days, median",
+    "M5": "M5 — last 13 runs in 182 days, 2nd/4th-best midpoint",
 }
 EXPLAIN = {
     "M0": "Your target is the <b>middle</b> of your times over the last 13 weeks "
@@ -71,6 +74,11 @@ EXPLAIN = {
           "with a fixed number of runs instead of a fixed number of weeks: a "
           "busy spell no longer piles 15 runs into the window, and a quiet one "
           "reaches back further instead of resting on one or two.",
+    "M5": "The same <b>latest 13 runs within 26 weeks</b> as M2 and M4, but the "
+          "target is the midpoint of your <b>2nd and 4th-best</b> times: a good "
+          "day, one step back from M2's, so a single standout run counts for "
+          "less. With three runs, the midpoint of the 2nd and 3rd; with two, "
+          "the slower; with one, that run.",
 }
 def pct2(v) -> str:
     """A signed % to 2 dp for hover text; blank where there is no value."""
@@ -91,10 +99,16 @@ def _window(s: dict, d: np.datetime64, days: int) -> slice:
     return slice(lo, np.searchsorted(s["dates"], d, "left"))
 
 
-def best_third_mid(times) -> float:
-    """Midpoint of best and 3rd-best; 2 runs -> their midpoint; 1 -> itself."""
+def pair_mid(times, i: int, j: int) -> float:
+    """Midpoint of the (i+1)th and (j+1)th best; a rank past the slowest run
+    falls back to the slowest. (0, 2) gives M1's fallbacks: 2 runs -> their
+    midpoint, 1 -> itself."""
     t = np.sort(np.asarray(times, dtype=float))
-    return float((t[0] + t[2]) / 2 if len(t) >= 3 else t[: len(t)].mean())
+    return float((t[min(i, len(t) - 1)] + t[min(j, len(t) - 1)]) / 2)
+
+
+def best_third_mid(times) -> float:
+    return pair_mid(times, 0, 2)
 
 
 def _day(d) -> str:
@@ -110,21 +124,27 @@ def how_median(dates, times) -> str:
     return f"median of {n} runs: midpoint of {fmt_time(a)} and {fmt_time(b)}"
 
 
-def how_best3(dates, times) -> str:
+ORD = ["best", "2nd", "3rd", "4th"]
+
+
+def how_pair(dates, times, i: int, j: int) -> str:
     n, t = len(times), np.sort(times)
-    if n >= 3:
-        return (f"of {n} runs: best {fmt_time(t[0])} · 2nd {fmt_time(t[1])} · "
-                f"3rd {fmt_time(t[2])} → midpoint of best and 3rd")
-    if n == 2:
-        return f"2 runs: midpoint of {fmt_time(t[0])} and {fmt_time(t[1])}"
-    return f"1 run: the run on {_day(dates[0])}"
+    a, b = min(i, n - 1), min(j, n - 1)
+    if n == 1:
+        return f"1 run: the run on {_day(dates[0])}"
+    if a == b:
+        return f"{n} runs: the {ORD[a]}, {fmt_time(t[a])}"
+    if b == j:                                  # every rank asked for exists
+        listed = " · ".join(f"{ORD[k]} {fmt_time(t[k])}" for k in range(j + 1))
+        return f"of {n} runs: {listed} → midpoint of {ORD[i]} and {ORD[j]}"
+    return f"{n} runs: midpoint of {fmt_time(t[a])} and {fmt_time(t[b])}"
 
 
 def window_runs(method: str, s: dict, d) -> tuple:
     """(dates, times) the method's target is taken over."""
-    w = _window(s, d, M2_DAYS if method in ("M2", "M4") else TARGET_WINDOW_DAYS)
+    w = _window(s, d, M2_DAYS if method in LATEST else TARGET_WINDOW_DAYS)
     dates, times = s["dates"][w], s["times"][w]
-    if method in ("M2", "M4"):                 # latest 13; dates ascending
+    if method in LATEST:                       # latest 13; dates ascending
         dates, times = dates[-M2_RUNS:], times[-M2_RUNS:]
     return dates, times
 
@@ -138,7 +158,8 @@ def make_rule(method: str):
             return np.nan, 0, ""
         if median:
             return float(np.median(times)), len(times), how_median(dates, times)
-        return best_third_mid(times), len(times), how_best3(dates, times)
+        i, j = PAIR[method]
+        return pair_mid(times, i, j), len(times), how_pair(dates, times, i, j)
     return rule
 
 
@@ -164,6 +185,13 @@ def self_check() -> None:
     assert len(window_runs("M2", many, np.datetime64("2026-01-21"))[1]) == 13
     assert RULES["M2"](many, np.datetime64("2026-01-21"))[0] == 1008       # (1007+1009)/2
     assert RULES["M4"](many, np.datetime64("2026-01-21"))[:2] == (1013.0, 13)   # median 1007..1019
+    assert RULES["M5"](many, np.datetime64("2026-01-21"))[0] == 1009       # (1008+1010)/2
+    assert pair_mid([1300, 1200, 1250], 1, 3) == 1275                      # 3 runs: 2nd and 3rd
+    assert pair_mid([1300, 1200], 1, 3) == 1300                            # 2 runs: the slower
+    assert pair_mid([1300], 1, 3) == 1300
+    assert RULES["M5"](s, d)[2] == "3 runs: midpoint of 21:40 and 23:20"
+    assert RULES["M5"](many, np.datetime64("2026-01-21"))[2].endswith("→ midpoint of 2nd and 4th")
+    assert RULES["M2"](two, d)[2] == "2 runs: midpoint of 20:00 and 21:40"  # unchanged by pair_mid
 
 
 # --------------------------------------------------------------------------- #
@@ -266,6 +294,7 @@ def load(db: str):
     events = q("SELECT event_id, short_name FROM parkrun.events")
     handicap = dict(q("SELECT athlete_id, handicap FROM parkrun.buggy_handicap").values)
     con.close()
+    runs = runs.merge(events, on="event_id", how="left")
     runs["run_date"] = pd.to_datetime(runs["run_date"])
     app["run_date"] = pd.to_datetime(app["run_date"])
     runs = runs.sort_values(["run_date", "time_seconds"], kind="stable")
@@ -273,8 +302,7 @@ def load(db: str):
                   "times": g["time_seconds"].to_numpy(float)}
               for k, g in runs.groupby(["athlete_id", "mode"])}
     together = runs.groupby(["event_id", "run_date"])["athlete_id"].transform("size") >= 2
-    parts = runs[together].rename(columns={"time_seconds": "actual_seconds"})
-    parts = parts.merge(events, on="event_id").reset_index(drop=True)
+    parts = runs[together].rename(columns={"time_seconds": "actual_seconds"}).reset_index(drop=True)
     return runs, series, parts, app, handicap
 
 
@@ -400,9 +428,51 @@ def spread_fig(sp: pd.DataFrame) -> go.Figure:
                           "<br>worst %{customdata[4]}<extra></extra>"), row=i, col=1)
         fig.add_hline(y=0, line=dict(color="#555", width=1), row=i, col=1)
         # Clipped: one walked run reads +150% and would flatten every band.
-        fig.update_yaxes(ticksuffix="%", tickformat=PCT, range=[-20, 40], row=i, col=1)
+        fig.update_yaxes(ticksuffix="%", tickformat=PCT, range=[40, -20], row=i, col=1)
     fig.update_layout(height=230 * len(FACETS), margin=dict(t=40, b=30, l=50, r=10),
                       legend=dict(orientation="h", y=1.02), hovermode="x")
+    return fig
+
+
+def lolli_frame(runs: pd.DataFrame, series: dict, handicap: dict, method: str, start) -> pd.DataFrame:
+    """Every run from the first head-to-head on, against the target the method
+    gives it that day: the head-to-head target, handicap bridge included. A run
+    with no runs of either kind in the window has no target and is dropped."""
+    r = runs[runs["run_date"] >= start].rename(columns={"time_seconds": "actual_seconds"})
+    t = targets(r.reset_index(drop=True), series, handicap, RULES[method])
+    t = t[t["n_window"] >= 1].copy()
+    t["pct"] = round2((t["actual_seconds"] - t["target_seconds"]) / t["target_seconds"] * 100)
+    t["bridged"] = t["target_basis"] != t["mode"]
+    return t
+
+
+def lolli_fig(t: pd.DataFrame) -> go.Figure:
+    fig = make_subplots(rows=len(FACETS), cols=1, shared_xaxes=True, vertical_spacing=0.04,
+                        subplot_titles=[f"{a}{' 🛒' if m == 'buggy' else ''}" for a, m in FACETS])
+    for i, (a, m) in enumerate(FACETS, start=1):
+        d = t[(t["athlete_name"] == a) & (t["mode"] == m)]
+        c = ATHLETE_COLORS[a]
+        xs, ys = [], []
+        for x, y in zip(d["run_date"], d["pct"]):      # one stem per run, broken by None
+            xs += [x, x, None]
+            ys += [0, y, None]
+        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=_rgba(c, 0.45), width=1),
+                                 hoverinfo="skip", showlegend=False), row=i, col=1)
+        for bridged, sym in ((False, "circle"), (True, "circle-open")):
+            e = d[d["bridged"] == bridged]
+            fig.add_trace(go.Scatter(
+                x=e["run_date"], y=e["pct"], mode="markers", showlegend=False,
+                marker=dict(color=c, size=6, symbol=sym, line=dict(color=c, width=1.5)),
+                customdata=np.column_stack([e["short_name"].fillna(""), e["actual_seconds"].map(fmt_time),
+                                            e["target_seconds"].map(fmt_time), e["pct"].map(pct2),
+                                            e["how"]]) if len(e) else None,
+                hovertemplate="%{x|%d %b %Y} · %{customdata[0]}<br><b>%{customdata[1]}</b> against "
+                              "target %{customdata[2]}: %{customdata[3]}<br>%{customdata[4]}<extra></extra>"),
+                row=i, col=1)
+        fig.add_hline(y=0, line=dict(color="#555", width=1), row=i, col=1)
+        # Clipped as the spread chart is: one walked run reads +117%.
+        fig.update_yaxes(ticksuffix="%", tickformat=PCT, range=[40, -20], row=i, col=1)
+    fig.update_layout(height=230 * len(FACETS), margin=dict(t=40, b=30, l=50, r=10), hovermode="closest")
     return fig
 
 
@@ -427,12 +497,16 @@ def summary_table(occ: dict, vs: dict) -> pd.DataFrame:
     return pd.DataFrame(rows).fillna("").astype(str).replace(r"\.0$", "", regex=True)
 
 
+def opts(values: list, selected) -> str:
+    return "".join(f'<option{" selected" if v == selected else ""}>{v}</option>' for v in values)
+
+
 def boxes(key: str, opts: dict) -> str:
     return "".join(f'<label><input type="checkbox" data-k="{key}" value="{html.escape(str(v))}" '
                    f'checked> {html.escape(str(t))}</label>' for v, t in opts.items())
 
 
-DASH = {"M0": "solid", "M1": "dot", "M2": "dash", "M4": "dashdot"}
+DASH = {"M0": "solid", "M1": "dot", "M2": "dash", "M4": "dashdot", "M5": "longdash"}
 
 
 def trend_fig(frames: dict) -> go.Figure:
@@ -477,17 +551,18 @@ def calc_rows(h2h: dict) -> list:
     return sorted(out, key=lambda x: (x["date"], x["parkrun"], x["ath"], x["meth"]), reverse=True)
 
 
-SCATTER_COLORS = {"M1": "#e7298a", "M2": "#66a61e", "M4": "#1f78b4"}
+SCATTER_COLORS = {"M1": "#e7298a", "M2": "#66a61e", "M4": "#1f78b4", "M5": "#d95f02"}
 
 
-def page(summ, occ_index, panels, scatter, spreads, trend, calc) -> str:
+def page(summ, occ_index, panels, scatter, spreads, trend, calc, data_to: str,
+         spread_years: list, lollis: dict) -> str:
     explain = "".join(f"<div class='card' data-m='{m}'><h3>{html.escape(METHODS[m])}</h3><p>{EXPLAIN[m]}</p></div>"
                       for m in METHODS)
     template = json.loads(pio.to_json(go.Figure(layout=dict(template="plotly_white"))))["layout"]["template"]
     years = sorted({r["date"][:4] for r in scatter}, reverse=True)      # newest first
     data = {"occ": occ_index, "panels": panels, "scatter": scatter, "scatterOrigin": int(years[-1]),
             "scatterColors": SCATTER_COLORS,
-            "spreads": spreads, "trend": trend, "calc": calc, "methods": METHODS, "template": template,
+            "spreads": spreads, "lollis": lollis, "trend": trend, "calc": calc, "methods": METHODS, "template": template,
             "config": PLOTLY_CONFIG}
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -520,7 +595,8 @@ def page(summ, occ_index, panels, scatter, spreads, trend, calc) -> str:
 <h1>Head-to-head target methods</h1>
 <p class="muted">Every head-to-head re-scored under each method. Only the target changes; the
 handicap bridge, the demote rule, the % against form and the ranking are the app's own. The
-current method is reproduced exactly before anything is compared.</p>
+current method is reproduced exactly before anything is compared. <b>Data to {data_to}</b>,
+{len(occ_index)} head-to-heads.</p>
 <div class="master" id="master"><fieldset><legend>Methods shown everywhere on this page</legend>
 {boxes("mmeth", {m: METHODS[m] for m in METHODS})}</fieldset>
 <span class="muted">Each section's own method boxes work inside this choice.</span></div>
@@ -561,15 +637,31 @@ double-click to reset.</p>
 <h2>Spread of runs around the target</h2>
 <p class="muted">Every Saturday, per runner and kind of run: each run in that method's window, as a % from
 the target it gives that Saturday, from the first head-to-head on. Light band best–worst, dark band Q1–Q3, dotted line the median run,
-solid 0 line the target. Under the current method the dotted line sits on 0 by definition. Negative
-is faster than the target. The y-axis stops at −20% and +40% (a walked run would flatten the
-bands); hover for the exact figures, drag to zoom, double-click to reset.</p>
-<div class="controls"><select id="spm"></select></div><div id="spread"></div>
+solid 0 line the target. Under the current method the dotted line sits on 0 by definition. <b>The y-axis
+is flipped: up is faster than the target</b> (negative), down slower. It stops at −20% and +40% (a walked run would flatten the
+bands); hover for the exact figures, drag to zoom, double-click to reset. The years are a from–to range
+rather than ticked boxes: a band left with a hole in it would be filled straight across the hole.</p>
+<div class="controls" id="spreadctl"><select id="spm"></select>
+ <label>Years <select id="spfrom">{opts(spread_years, spread_years[0])}</select></label>
+ <label>to <select id="spto">{opts(spread_years, spread_years[-1])}</select></label></div><div id="spread"></div>
+<h2>Each run against its target</h2>
+<p class="muted">Every run from the first head-to-head on, per runner and kind of run: one lollipop per parkrun,
+from the target (0) to the time, as a % of the target the chosen method gives that day. <b>The y-axis is flipped:
+a lollipop pointing up is faster than the target</b> (negative), down slower. This is the head-to-head target, run for every run: where a runner had no runs of that kind in the
+window, the target is borrowed from the other kind through the buggy handicap, drawn as an open circle. A run with
+no runs of either kind in the window has no target and is left out. The y-axis stops at −20% and +40%; hover for the
+exact figure and how the target was worked out, drag to zoom, double-click to reset. The years run from–to, as
+on the spread chart.</p>
+<div class="controls" id="lolctl"><fieldset><legend>Target method</legend>{"".join(
+    f'<label><input type="radio" name="lolm" value="{m}"{" checked" if m == "M0" else ""}> '
+    f'{html.escape(METHODS[m])}</label>' for m in METHODS)}</fieldset>
+ <label>Years <select id="lolfrom">{opts(spread_years, spread_years[0])}</select></label>
+ <label>to <select id="lolto">{opts(spread_years, spread_years[-1])}</select></label></div><div id="lolli"></div>
 <h2>How each target was worked out</h2>
 <p class="muted">One row per runner per head-to-head per method: the target that decided the result, and the
 runs behind it. A median of an odd number of runs is one run, shown by its date; of an even number, the
-midpoint of the two middle times. M1 and M2 list the best, 2nd and 3rd times (or fewer, when there were fewer
-runs). Where a runner had no runs of that kind, the target was borrowed from the other kind through the buggy
+midpoint of the two middle times. M1 and M2 list the best, 2nd and 3rd times, M5 the best to the 4th (or
+fewer, when there were fewer runs). Where a runner had no runs of that kind, the target was borrowed from the other kind through the buggy
 handicap, and the row says so. Tick boxes to choose rows.</p>
 <div class="controls" id="calcctl">
  <fieldset><legend>Runner</legend>{boxes("ath", {n: n for n in ATHLETE_COLORS})}</fieldset>
@@ -664,7 +756,19 @@ function calc(){{const on=k=>[...document.querySelectorAll('#calcctl input[data-
    +(r.mode==='buggy'?' 🛒':'')+'</td><td>'+r.meth+'</td><td>'+r.place+'</td><td>'+r.time+'</td><td>'+r.target
    +'</td><td>'+r.pct+'</td><td>'+r.n+'</td><td class="how">'+esc(r.how)+'</td></tr>').join('')+'</table>';}}
 document.querySelectorAll('#calcctl input').forEach(i=>i.onchange=calc);calc();
-spm.onchange=()=>draw(document.getElementById('spread'),structuredClone(D.spreads[spm.value]),{{displayModeBar:true}});spm.onchange();
+// y arrives as plotly's base64 typed array; decode it so it can be sliced to the years chosen.
+const dec=o=>o&&o.bdata?Array.from(new Float64Array(Uint8Array.from(atob(o.bdata),c=>c.charCodeAt(0)).buffer)):o;
+// A copy of fig cut to the years between two selects; a null x (a lollipop stem's break) is kept.
+function byYears(fig,from,to){{const a=Math.min(+from.value,+to.value),b=Math.max(+from.value,+to.value),f=structuredClone(fig);
+ f.data.forEach(t=>{{const keep=t.x.map(x=>{{if(x===null)return true;const y=+String(x).slice(0,4);return y>=a&&y<=b}}),k=(v,i)=>keep[i];
+  t.y=dec(t.y).filter(k);t.x=t.x.filter(k);if(t.customdata)t.customdata=t.customdata.filter(k)}});return f}}
+const spfrom=document.getElementById('spfrom'),spto=document.getElementById('spto');
+spm.onchange=()=>draw(document.getElementById('spread'),byYears(D.spreads[spm.value],spfrom,spto),{{displayModeBar:true}});
+spfrom.onchange=spto.onchange=spm.onchange;spm.onchange();
+const lolR=[...document.querySelectorAll('#lolctl input[name="lolm"]')],lolEl=document.getElementById('lolli');
+const lolfrom=document.getElementById('lolfrom'),lolto=document.getElementById('lolto');
+const lolDraw=()=>{{const r=lolR.find(i=>i.checked);if(r)draw(lolEl,byYears(D.lollis[r.value],lolfrom,lolto),{{displayModeBar:true}})}};
+lolR.forEach(i=>i.onchange=lolDraw);lolfrom.onchange=lolto.onchange=lolDraw;lolDraw();
 // The master filter: section method boxes follow it (and hide what it leaves out),
 // the summary rows and spread options too, then every section redraws.
 function applyMaster(){{const ms=MSEL();
@@ -674,6 +778,9 @@ function applyMaster(){{const ms=MSEL();
  [...spm.options].forEach(o=>o.hidden=!ms.includes(o.value));
  const spEl=document.getElementById('spread');
  if(ms.length){{if(!ms.includes(spm.value))spm.value=ms[0];spEl.hidden=false;spm.onchange()}}else spEl.hidden=true;
+ lolR.forEach(i=>i.parentElement.hidden=!ms.includes(i.value));
+ if(ms.length){{const cur=lolR.find(i=>i.checked);if(!cur||!ms.includes(cur.value))lolR.find(i=>ms.includes(i.value)).checked=true;
+  lolEl.hidden=false;lolDraw()}}else lolEl.hidden=true;
  fill();scatterDraw();trendVis();calc()}}
 document.querySelectorAll('#master input').forEach(i=>i.onchange=applyMaster);
 </script></body></html>"""
@@ -685,7 +792,8 @@ def main() -> None:
     tg = {m: targets(parts, series, handicap, r) for m, r in RULES.items()}
     h2h = {m: rank(t) for m, t in tg.items()}
     check_m0(h2h["M0"], app)
-    print(f"M0 reproduces v_head_to_head: {len(app)} rows, "
+    data_to = _day(runs["run_date"].max())
+    print(f"data to {data_to}; M0 reproduces v_head_to_head: {len(app)} rows, "
           f"{app.groupby(['event_id', 'run_date']).ngroups} head-to-heads")
     occ = {m: _occ(h) for m, h in h2h.items()}
     vs = {m: verdicts(occ["M0"], occ[m]) for m in METHODS if m != "M0"}
@@ -708,10 +816,17 @@ def main() -> None:
     frames = {m: spread_frame(runs, series, m, start) for m in METHODS}
     spreads = {m: fig_json(spread_fig(f), lock=False) for m, f in frames.items()}
     trend = fig_json(trend_fig(frames), lock=False)
+    lolf = {m: lolli_frame(runs, series, handicap, m, start) for m in METHODS}
+    # The lollipops run the head-to-head targets over every run: on head-to-head runs they must agree.
+    k = ["event_id", "run_date", "athlete_id"]
+    chk = h2h["M0"].merge(lolf["M0"], on=k, suffixes=("", "_l"))
+    assert len(chk) == len(h2h["M0"]) and (chk["pct_diff"] == chk["pct"]).all()
+    lollis = {m: fig_json(lolli_fig(f), lock=False) for m, f in lolf.items()}
 
     OUTPUT.parent.mkdir(exist_ok=True)
     SUMMARY.parent.mkdir(exist_ok=True)
-    OUTPUT.write_text(page(summ, occ_index, panels, scatter_rows(tg), spreads, trend, calc_rows(h2h)))
+    OUTPUT.write_text(page(summ, occ_index, panels, scatter_rows(tg), spreads, trend, calc_rows(h2h), data_to,
+                          list(range(start.year, runs["run_date"].max().year + 1)), lollis))
     summ.to_csv(SUMMARY, index=False)
     print(f"wrote {OUTPUT} ({OUTPUT.stat().st_size / 1e6:.1f} MB) and {SUMMARY}")
 

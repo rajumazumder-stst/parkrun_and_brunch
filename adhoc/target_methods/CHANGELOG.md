@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-10
+- Spread and lollipop charts: **y-axis flipped** (`range=[40, -20]`), so
+  faster than the target reads up and slower down.
+- **Each run against its target** gets the spread chart's from–to year range;
+  both now cut their figures with one shared `byYears`.
+- New section **Each run against its target**: one lollipop per run from the
+  first head-to-head on, per runner and mode, from the target (0) to the
+  time as a %, with a radio button for the method (it follows the master
+  filter). The target is the head-to-head one, bridge included (open circle
+  when bridged), run over every run; on the 459 head-to-head rows it is
+  asserted equal to `pct_diff`. A run with no target under a method is left
+  out (M0 856 runs, M5 858). `load` now carries the parkrun name on every run.
+- **Spread of runs around the target**: a from–to year range, defaulting to
+  every year. A range rather than ticked years because plotly fills a band
+  straight across a hole: with 2019 and 2025 ticked, Raju's best–worst band
+  ramped across 2020–24. Points outside the range are cut, and the x-axis
+  fits what is left.
+
+## 2026-12-09
+- **M5 added**: the latest 13 same-mode runs within 182 days, midpoint of the
+  2nd and 4th-best. Fewer than 4 runs take the nearest rank that exists
+  (`pair_mid`, which now drives M1 and M2 too, unchanged). It changes 40
+  winners, leaning George's way as M1 and M2 do, a little more gently
+  (median target drop 0.4–3.8% against M2's 2.6–5.0%).
+- The page header and the console give the **date of the latest run** and
+  the head-to-head count, so a report says which data it covers.
+- Rerun on data to 5 Dec 2026: 217 head-to-heads (was 214). The 3 new ones
+  change no winner or places under M1, M2 or M4; README answer refreshed.
+
 ## 2026-11-03
 - **Master method filter** at the top, pinned while scrolling. Every section
   follows it: method cards, summary rows, side-by-side columns (and "changed"
