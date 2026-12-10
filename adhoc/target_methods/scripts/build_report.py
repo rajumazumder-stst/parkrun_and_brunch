@@ -44,41 +44,49 @@ OUTPUT = TOPIC / "output" / "target_methods.html"
 SUMMARY = TOPIC / "results" / "summary.csv"
 PLOTLY_JS = "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.6.0/plotly.min.js"
 HANDICAP_DEFAULT = 0.15          # parkrun_pipeline.BUGGY_HANDICAP_DEFAULT
-M2_DAYS, M2_RUNS = 182, 13       # M2, M4, M5: the latest 13 runs within 26 weeks
-LATEST = ("M2", "M4", "M5")
-PAIR = {"M1": (0, 2), "M2": (0, 2), "M5": (1, 3)}   # 0-based ranks whose midpoint is the target
+LATEST_DAYS, LATEST_RUNS = 182, 13   # M5-M8: the latest 13 runs within 26 weeks
+LATEST = ("M5", "M6", "M7", "M8")
+PAIR = {"M5": (1, 3), "M8": (1, 3)}   # 0-based ranks whose midpoint is the target
+# Weibull position q·(n+1) among the runs, best first: 13 runs -> the 3rd-best (M6), 3.5th (M7).
+# A position before the best is the best. The rank scales with the run count, so a short
+# window is no easier than a full one (fixed ranks made it easier: reviews/M5.md).
+QUANT = {"M6": 3 / 14, "M7": 0.25}
+BUGGY_FLOOR = 5   # M6-M8: fewer buggy runs than this -> bridge from the regular target
+# M8's own handicaps, measured 10 Dec 2026 from each runner's first buggy run on (README);
+# every other method keeps the database's buggy_handicap.
+HANDICAP_OVERRIDE = {m: {"George": 0.12, "Duncan": 0.05} for m in ("M5", "M8")}
 
 METHODS = {
     "M0": "Current — 91-day median",
-    "M1": "M1 — 91 days, best/3rd-best midpoint",
-    "M2": "M2 — last 13 runs in 182 days, best/3rd-best midpoint",
-    "M4": "M4 — last 13 runs in 182 days, median",
-    "M5": "M5 — last 13 runs in 182 days, 2nd/4th-best midpoint",
+    "M5": "M5 — last 13 runs in 182 days, 2nd/4th-best midpoint, handicaps George 12%, Duncan 5%",
+    "M6": "M6 — last 13 runs in 182 days, 21% point, buggy floor",
+    "M7": "M7 — last 13 runs in 182 days, 25% point, buggy floor",
+    "M8": "M8 — M5 + buggy floor",
 }
+_LATEST_TXT = ("Look back up to <b>26 weeks</b> (182 days), but only at your <b>latest 13 runs</b> "
+               "of the same kind (regular or buggy): a weekly runner's 13 runs cover about the last "
+               "three months; someone who runs less often reaches further back. ")
+_POINT_TXT = ("The point moves with the number of runs, so a short window is no easier than a full "
+              "one: with fewer runs it moves towards your best, and with very few it is your best. "
+              "<b>Buggy floor:</b> with fewer than 5 buggy runs, a buggy target is your regular "
+              "target through the buggy handicap instead.")
 EXPLAIN = {
     "M0": "Your target is the <b>middle</b> of your times over the last 13 weeks "
           "(91 days): half your recent runs were faster than it, half slower. "
           "This is what the app uses today.",
-    "M1": "Same 13 weeks, but the target is a <b>good day</b> rather than a "
-          "typical one: take your best and your third-best time and split the "
-          "difference. With only two runs, split the difference between them; "
-          "with one, that run is the target.",
-    "M2": "Look back up to <b>26 weeks</b> (182 days), but only at your "
-          "<b>latest 13 runs</b> of the same kind (regular or buggy), then the "
-          "same best/third-best midpoint and the same fallbacks for one or two "
-          "runs. A weekly runner's 13 runs cover about the last three months; "
-          "someone who runs less often reaches further back, so their target "
-          "still rests on a decent number of runs.",
-    "M4": "The same <b>latest 13 runs within 26 weeks</b> as M2, but the target "
-          "is their <b>middle</b> time, as today. So it is the current method "
-          "with a fixed number of runs instead of a fixed number of weeks: a "
-          "busy spell no longer piles 15 runs into the window, and a quiet one "
-          "reaches back further instead of resting on one or two.",
-    "M5": "The same <b>latest 13 runs within 26 weeks</b> as M2 and M4, but the "
-          "target is the midpoint of your <b>2nd and 4th-best</b> times: a good "
-          "day, one step back from M2's, so a single standout run counts for "
-          "less. With three runs, the midpoint of the 2nd and 3rd; with two, "
-          "the slower; with one, that run.",
+    "M5": _LATEST_TXT + "The target is the midpoint of your <b>2nd and 4th-best</b> times: "
+          "a good day, but a single standout run counts for less. With three runs, the "
+          "midpoint of the 2nd and 3rd; with two, of the best and 2nd; with one, that run. "
+          "A target bridged through the buggy handicap uses handicaps re-measured from each "
+          "runner's first buggy run on: <b>George 12%, Duncan 5%</b> (today 13% and 15%).",
+    "M6": _LATEST_TXT + "The target is the point <b>21%</b> of the way from your fastest to "
+          "your slowest time: with 13 runs, your <b>3rd-best</b>. " + _POINT_TXT,
+    "M7": _LATEST_TXT + "The target is the point <b>25%</b> of the way from your fastest to "
+          "your slowest time: with 13 runs, halfway between your <b>3rd and 4th-best</b>. "
+          "A gentler good day than M6. " + _POINT_TXT,
+    "M8": "<b>M5</b> (the midpoint of your 2nd and 4th-best of your latest 13 runs within 26 "
+          "weeks), plus the <b>buggy floor</b>: with fewer than 5 buggy runs, a buggy target is "
+          "your regular target through the buggy handicap, with M5's handicaps: <b>George 12%, Duncan 5%</b>.",
 }
 def pct2(v) -> str:
     """A signed % to 2 dp for hover text; blank where there is no value."""
@@ -99,16 +107,18 @@ def _window(s: dict, d: np.datetime64, days: int) -> slice:
     return slice(lo, np.searchsorted(s["dates"], d, "left"))
 
 
+def pair_ranks(n: int, i: int, j: int) -> tuple:
+    """With too few runs, the slower rank falls back to the slowest run and the
+    faster stays ahead of it: (1, 3) is 2nd/4th, then 2nd/3rd, best/2nd, the one run."""
+    b = min(j, n - 1)
+    return max(0, min(i, b - 1)), b
+
+
 def pair_mid(times, i: int, j: int) -> float:
-    """Midpoint of the (i+1)th and (j+1)th best; a rank past the slowest run
-    falls back to the slowest. (0, 2) gives M1's fallbacks: 2 runs -> their
-    midpoint, 1 -> itself."""
+    """Midpoint of the (i+1)th and (j+1)th best, by pair_ranks."""
     t = np.sort(np.asarray(times, dtype=float))
-    return float((t[min(i, len(t) - 1)] + t[min(j, len(t) - 1)]) / 2)
-
-
-def best_third_mid(times) -> float:
-    return pair_mid(times, 0, 2)
+    a, b = pair_ranks(len(t), i, j)
+    return float((t[a] + t[b]) / 2)
 
 
 def _day(d) -> str:
@@ -129,69 +139,113 @@ ORD = ["best", "2nd", "3rd", "4th"]
 
 def how_pair(dates, times, i: int, j: int) -> str:
     n, t = len(times), np.sort(times)
-    a, b = min(i, n - 1), min(j, n - 1)
     if n == 1:
         return f"1 run: the run on {_day(dates[0])}"
-    if a == b:
-        return f"{n} runs: the {ORD[a]}, {fmt_time(t[a])}"
-    if b == j:                                  # every rank asked for exists
-        listed = " · ".join(f"{ORD[k]} {fmt_time(t[k])}" for k in range(j + 1))
-        return f"of {n} runs: {listed} → midpoint of {ORD[i]} and {ORD[j]}"
-    return f"{n} runs: midpoint of {fmt_time(t[a])} and {fmt_time(t[b])}"
+    a, b = pair_ranks(n, i, j)
+    listed = " · ".join(f"{ORD[k]} {fmt_time(t[k])}" for k in range(b + 1))
+    return f"of {n} runs: {listed} → midpoint of {ORD[a]} and {ORD[b]}"
 
 
 def window_runs(method: str, s: dict, d) -> tuple:
     """(dates, times) the method's target is taken over."""
-    w = _window(s, d, M2_DAYS if method in LATEST else TARGET_WINDOW_DAYS)
+    w = _window(s, d, LATEST_DAYS if method in LATEST else TARGET_WINDOW_DAYS)
     dates, times = s["dates"][w], s["times"][w]
     if method in LATEST:                       # latest 13; dates ascending
-        dates, times = dates[-M2_RUNS:], times[-M2_RUNS:]
+        dates, times = dates[-LATEST_RUNS:], times[-LATEST_RUNS:]
     return dates, times
 
 
-def make_rule(method: str):
-    median = method in ("M0", "M4")
+def ordinal(k: int) -> str:
+    return {1: "best", 2: "2nd", 3: "3rd"}.get(k, f"{k}th")
 
+
+def how_quant(dates, times, q: float) -> str:
+    n, o, pos, pt = len(times), np.argsort(times, kind="stable"), q * (len(times) + 1), f"{q:.0%} point"
+    if pos <= 1:
+        return f"of {n} run{'s' * (n > 1)}: the {pt} is the best run, on {_day(dates[o[0]])}"
+    k, f = int(pos), pos - int(pos)
+    if f < 1e-9:
+        return f"of {n} runs: the {pt} is the {ordinal(k)}, the run on {_day(dates[o[k - 1]])}"
+    a, b = times[o[k - 1]], times[o[k]]
+    return (f"of {n} runs: the {pt} is {f:.2f} of the way from the {ordinal(k)} ({fmt_time(a)}) "
+            f"to the {ordinal(k + 1)} ({fmt_time(b)})")
+
+
+def target_of(method: str, times) -> float:
+    """The method's target from the window's times (any order)."""
+    if method in QUANT:
+        return float(np.quantile(times, QUANT[method], method="weibull"))
+    if method in PAIR:
+        return pair_mid(times, *PAIR[method])
+    return float(np.median(times))
+
+
+def make_rule(method: str):
     def rule(s, d):
         dates, times = window_runs(method, s, d)
         if not len(times):
             return np.nan, 0, ""
-        if median:
-            return float(np.median(times)), len(times), how_median(dates, times)
-        i, j = PAIR[method]
-        return pair_mid(times, i, j), len(times), how_pair(dates, times, i, j)
+        if method in QUANT:
+            how = how_quant(dates, times, QUANT[method])
+        elif method in PAIR:
+            how = how_pair(dates, times, *PAIR[method])
+        else:
+            how = how_median(dates, times)
+        return target_of(method, times), len(times), how
     return rule
+
+
+FLOOR = {m: BUGGY_FLOOR for m in ("M6", "M7", "M8")}
+
+
+def method_handicap(method: str, handicap: dict, runs: pd.DataFrame) -> dict:
+    """The database's handicaps (by athlete_id), with the method's overrides."""
+    ids = dict(zip(runs["athlete_name"], runs["athlete_id"]))
+    return handicap | {ids[n]: h for n, h in HANDICAP_OVERRIDE.get(method, {}).items()}
 
 
 RULES = {m: make_rule(m) for m in METHODS}
 
 
 def self_check() -> None:
-    assert best_third_mid([1300, 1200, 1250, 1400]) == 1250      # (1200+1300)/2
-    assert best_third_mid([1300, 1200]) == 1250
-    assert best_third_mid([1300]) == 1300
+    assert pair_mid([1300, 1200, 1250, 1400], 0, 2) == 1250      # (1200+1300)/2
     days = np.array(["2026-01-03", "2026-01-10", "2026-01-17"], "datetime64[D]")
     s = {"dates": days, "times": np.array([1300.0, 1200.0, 1400.0])}
     d = np.datetime64("2026-01-24")
-    assert RULES["M1"](s, d)[:2] == (1300.0, 3)
-    assert RULES["M1"](s, np.datetime64("2026-01-10"))[:2] == (1300.0, 1)   # event day excluded
+    assert RULES["M0"](s, np.datetime64("2026-01-10"))[:2] == (1300.0, 1)   # event day excluded
     assert RULES["M0"](s, d) == (1300.0, 3, "median of 3 runs: the run on 3 Jan 2026")
-    assert RULES["M1"](s, d)[2].startswith("of 3 runs: best 20:00 · 2nd 21:40 · 3rd 23:20")
-    assert RULES["M1"](s, np.datetime64("2026-01-10"))[2] == "1 run: the run on 3 Jan 2026"
+    assert RULES["M5"](s, np.datetime64("2026-01-10"))[2] == "1 run: the run on 3 Jan 2026"
     two = {"dates": days[:2], "times": np.array([1300.0, 1200.0])}
     assert RULES["M0"](two, d)[2] == "median of 2 runs: midpoint of 20:00 and 21:40"
     many = {"dates": np.arange(np.datetime64("2026-01-01"), np.datetime64("2026-01-21")),
             "times": np.arange(1000.0, 1020.0)}                    # 20 daily runs
-    assert len(window_runs("M2", many, np.datetime64("2026-01-21"))[1]) == 13
-    assert RULES["M2"](many, np.datetime64("2026-01-21"))[0] == 1008       # (1007+1009)/2
-    assert RULES["M4"](many, np.datetime64("2026-01-21"))[:2] == (1013.0, 13)   # median 1007..1019
-    assert RULES["M5"](many, np.datetime64("2026-01-21"))[0] == 1009       # (1008+1010)/2
+    d21 = np.datetime64("2026-01-21")
+    assert len(window_runs("M5", many, d21)[1]) == 13                     # 1007..1019
+    assert RULES["M5"](many, d21)[0] == 1009                               # (1008+1010)/2
+    assert RULES["M6"](many, d21)[:2] == (1009.0, 13)                      # the 3rd-best
+    assert RULES["M7"](many, d21)[0] == 1009.5                             # 3rd/4th halfway
+    assert RULES["M6"](s, d)[0] == 1200 and RULES["M7"](s, d)[0] == 1200   # 3 runs: the best
+    assert RULES["M6"](many, d21)[2] == "of 13 runs: the 21% point is the 3rd, the run on 10 Jan 2026"
+    assert RULES["M7"](many, d21)[2].endswith("0.50 of the way from the 3rd (16:49) to the 4th (16:50)")
+    # Buggy floor: 2 buggy runs -> the regular target × (1 + h); M0 keeps its own buggy target.
+    p = pd.DataFrame({"athlete_id": [1], "mode": ["buggy"], "run_date": [pd.Timestamp("2026-01-24")]})
+    ser = {(1, "buggy"): two, (1, "nonbuggy"): s}
+    f = targets(p, ser, {1: 0.1}, RULES["M6"], FLOOR["M6"]).iloc[0]
+    assert f.target_basis == "nonbuggy+handicap" and np.isclose(f.target_seconds, 1200 * 1.1)
+    assert f.how.startswith("only 2 buggy runs, under the floor of 5 → regular target 20:00")
+    assert targets(p, ser, {1: 0.1}, RULES["M0"]).iloc[0].target_basis == "buggy"
+    assert RULES["M8"](many, d21)[:2] == RULES["M5"](many, d21)[:2] and FLOOR["M8"] == BUGGY_FLOOR
+    rn = pd.DataFrame({"athlete_name": ["George", "Raju", "Duncan"], "athlete_id": [7, 8, 9]})
+    assert method_handicap("M8", {7: 0.13, 8: 0.15, 9: 0.15}, rn) == {7: 0.12, 8: 0.15, 9: 0.05}
+    assert method_handicap("M0", {7: 0.13}, rn) == {7: 0.13}
+    assert HANDICAP_OVERRIDE["M5"] == HANDICAP_OVERRIDE["M8"]
     assert pair_mid([1300, 1200, 1250], 1, 3) == 1275                      # 3 runs: 2nd and 3rd
-    assert pair_mid([1300, 1200], 1, 3) == 1300                            # 2 runs: the slower
+    assert pair_mid([1300, 1200], 1, 3) == 1250                            # 2 runs: best and 2nd
     assert pair_mid([1300], 1, 3) == 1300
-    assert RULES["M5"](s, d)[2] == "3 runs: midpoint of 21:40 and 23:20"
+    assert pair_mid([1300, 1200, 1250, 1400], 1, 3) == 1325                # 4 runs: 2nd and 4th
+    assert RULES["M5"](s, d)[:2] == (1350.0, 3)                            # (21:40 + 23:20) / 2
+    assert RULES["M5"](s, d)[2] == "of 3 runs: best 20:00 · 2nd 21:40 · 3rd 23:20 → midpoint of 2nd and 3rd"
     assert RULES["M5"](many, np.datetime64("2026-01-21"))[2].endswith("→ midpoint of 2nd and 4th")
-    assert RULES["M2"](two, d)[2] == "2 runs: midpoint of 20:00 and 21:40"  # unchanged by pair_mid
 
 
 # --------------------------------------------------------------------------- #
@@ -205,9 +259,10 @@ def round2(x):
     return np.sign(x) * np.floor(np.abs(x) * 100 + 0.5) / 100
 
 
-def targets(parts: pd.DataFrame, series: dict, handicap: dict, rule) -> pd.DataFrame:
+def targets(parts: pd.DataFrame, series: dict, handicap: dict, rule, floor: int = 0) -> pd.DataFrame:
     """Each participant's target, with the handicap bridge from the other mode
-    when their own mode has no runs (× (1+h) for a buggy run, ÷ for regular)."""
+    when their own mode has no runs (× (1+h) for a buggy run, ÷ for regular),
+    or, for a buggy run, fewer than `floor` buggy runs and some regular ones."""
     empty = {"dates": np.array([], "datetime64[D]"), "times": np.array([])}
     rows = []
     for r in parts.itertuples():
@@ -215,13 +270,16 @@ def targets(parts: pd.DataFrame, series: dict, handicap: dict, rule) -> pd.DataF
         other = "nonbuggy" if r.mode == "buggy" else "buggy"
         t, n, how = rule(series.get((r.athlete_id, r.mode), empty), d)
         basis = r.mode
-        if n == 0:
-            ot, n, ohow = rule(series.get((r.athlete_id, other), empty), d)
+        few = r.mode == "buggy" and 0 < n < floor
+        ot, on, ohow = rule(series.get((r.athlete_id, other), empty), d) if n == 0 or few else (0, 0, "")
+        if n == 0 or (few and on):
+            why = f"only {n} buggy run{'s' * (n > 1)}, under the floor of {floor}" if few else f"no {KIND[r.mode]} runs"
+            n = on
             h = 1 + handicap.get(r.athlete_id, HANDICAP_DEFAULT)
             t = ot * h if r.mode == "buggy" else ot / h
             basis = "nonbuggy+handicap" if r.mode == "buggy" else "buggy-handicap"
             if n:
-                how = (f"no {KIND[r.mode]} runs → {KIND[other]} target {fmt_time(ot)} "
+                how = (f"{why} → {KIND[other]} target {fmt_time(ot)} "
                        f"{'×' if r.mode == 'buggy' else '÷'} {h:.2f} handicap = {fmt_time(t)}"
                        f"; {KIND[other]} target: {ohow}")
         rows.append((t, n, basis, how))
@@ -439,7 +497,7 @@ def lolli_frame(runs: pd.DataFrame, series: dict, handicap: dict, method: str, s
     gives it that day: the head-to-head target, handicap bridge included. A run
     with no runs of either kind in the window has no target and is dropped."""
     r = runs[runs["run_date"] >= start].rename(columns={"time_seconds": "actual_seconds"})
-    t = targets(r.reset_index(drop=True), series, handicap, RULES[method])
+    t = targets(r.reset_index(drop=True), series, handicap, RULES[method], FLOOR.get(method, 0))
     t = t[t["n_window"] >= 1].copy()
     t["pct"] = round2((t["actual_seconds"] - t["target_seconds"]) / t["target_seconds"] * 100)
     t["bridged"] = t["target_basis"] != t["mode"]
@@ -506,7 +564,26 @@ def boxes(key: str, opts: dict) -> str:
                    f'checked> {html.escape(str(t))}</label>' for v, t in opts.items())
 
 
-DASH = {"M0": "solid", "M1": "dot", "M2": "dash", "M4": "dashdot", "M5": "longdash"}
+DASH = {"M0": "solid", "M5": "longdash", "M6": "dash", "M7": "dashdot", "M8": "dot"}
+
+
+def trend_lines(frames: dict, runs: pd.DataFrame, series: dict, hc: dict) -> dict:
+    """The Saturday targets the trend draws: a buggy line under its method's
+    floor (1 to floor-1 buggy runs) takes the bridged target the head-to-head
+    would use. Where there are no buggy runs at all the line still breaks, as
+    in v_saturday_targets: bridging there would draw a buggy form that never existed."""
+    ids = dict(zip(runs["athlete_name"], runs["athlete_id"]))
+    out = {}
+    for m, f in frames.items():
+        f = f.assign(bridged=False)
+        b = f[(f["mode"] == "buggy") & f["target"].notna()] if FLOOR.get(m) else f.iloc[:0]
+        if len(b):
+            p = pd.DataFrame({"athlete_id": b["athlete"].map(ids), "run_date": b["sat"], "mode": "buggy"})
+            t = targets(p, series, hc[m], RULES[m], FLOOR[m])
+            f.loc[b.index, "target"] = t["target_seconds"]
+            f.loc[b.index, "bridged"] = t["target_basis"] != "buggy"
+        out[m] = f
+    return out
 
 
 def trend_fig(frames: dict, runs: pd.DataFrame, lolf: dict) -> go.Figure:
@@ -546,7 +623,7 @@ def trend_fig(frames: dict, runs: pd.DataFrame, lolf: dict) -> go.Figure:
                 x=t["sat"], y=t["target"], mode="lines", name=f"{METHODS[m]}",
                 meta={"ath": name, "mode": mode, "meth": m},
                 line=dict(color=ATHLETE_COLORS[name], dash=DASH[m], width=2),
-                customdata=t["target"].map(fmt_time),
+                customdata=t["target"].map(fmt_time) + np.where(t["bridged"], " (regular target via the buggy handicap)", ""),
                 hovertemplate=f"<b>{m}</b> target<br>%{{x|%d %b %Y}}: %{{customdata}}<extra></extra>"))
         # Up to 10% past the slowest target: George's two walks (54:20, 58:45) would squash every line.
         lo = min(allt.min(), d["time_seconds"].min()) - 20
@@ -575,7 +652,7 @@ def calc_rows(h2h: dict) -> list:
     return sorted(out, key=lambda x: (x["date"], x["parkrun"], x["ath"], x["meth"]), reverse=True)
 
 
-SCATTER_COLORS = {"M1": "#e7298a", "M2": "#66a61e", "M4": "#1f78b4", "M5": "#d95f02"}
+SCATTER_COLORS = {"M5": "#d95f02", "M6": "#66a61e", "M7": "#1f78b4", "M8": "#e7298a"}
 
 
 def page(summ, occ_index, panels, scatter, spreads, trend, calc, data_to: str,
@@ -690,8 +767,9 @@ exact figure and how the target was worked out, drag to zoom, double-click to re
 <h2>How each target was worked out</h2>
 <p class="muted">One row per runner per head-to-head per method: the target that decided the result, and the
 runs behind it. A median of an odd number of runs is one run, shown by its date; of an even number, the
-midpoint of the two middle times. M1 and M2 list the best, 2nd and 3rd times, M5 the best to the 4th (or
-fewer, when there were fewer runs). Where a runner had no runs of that kind, the target was borrowed from the other kind through the buggy
+midpoint of the two middle times. M5 lists the best to the 4th-best times (or
+fewer, when there were fewer runs); M6 and M7 say which runs their point falls between. Where a runner had no runs of
+that kind, or under M6, M7 and M8 fewer than 5 buggy runs, the target was borrowed from the other kind through the buggy
 handicap, and the row says so. Tick boxes to choose rows. <b>Methods side by side</b> gives one row per
 runner per head-to-head instead, with each chosen method's target and % against it; a blank means that
 method did not rank the runner.</p>
@@ -837,7 +915,8 @@ document.querySelectorAll('#master input').forEach(i=>i.onchange=applyMaster);
 def main() -> None:
     self_check()
     runs, series, parts, app, handicap = load(resolve_db())
-    tg = {m: targets(parts, series, handicap, r) for m, r in RULES.items()}
+    hc = {m: method_handicap(m, handicap, runs) for m in METHODS}
+    tg = {m: targets(parts, series, hc[m], r, FLOOR.get(m, 0)) for m, r in RULES.items()}
     h2h = {m: rank(t) for m, t in tg.items()}
     check_m0(h2h["M0"], app)
     data_to = _day(runs["run_date"].max())
@@ -863,8 +942,8 @@ def main() -> None:
     start = app["run_date"].min()              # the first head-to-head
     frames = {m: spread_frame(runs, series, m, start) for m in METHODS}
     spreads = {m: fig_json(spread_fig(f), lock=False) for m, f in frames.items()}
-    lolf = {m: lolli_frame(runs, series, handicap, m, start) for m in METHODS}
-    trend = fig_json(trend_fig(frames, runs, lolf), lock=False)
+    lolf = {m: lolli_frame(runs, series, hc[m], m, start) for m in METHODS}
+    trend = fig_json(trend_fig(trend_lines(frames, runs, series, hc), runs, lolf), lock=False)
     # The lollipops run the head-to-head targets over every run: on head-to-head runs they must agree.
     k = ["event_id", "run_date", "athlete_id"]
     chk = h2h["M0"].merge(lolf["M0"], on=k, suffixes=("", "_l"))

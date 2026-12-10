@@ -1,6 +1,53 @@
 # Changelog
 
 ## 2026-12-10
+- **M5 takes M8's handicaps**, George 12% and Duncan 5%, so M8 differs from
+  M5 by the buggy floor alone. M5 bridges only 4 targets (no runs of that kind
+  in the window), so one winner changed: Lordship Recreation Ground, 7 Mar 2026.
+  M8 now differs from M5 on 2 winners. Fairness figures are unchanged to the
+  decimal place shown.
+- **M5 and M8 with 2 runs: the midpoint of both**, not the slower one
+  (`pair_ranks`). 3 runs stay 2nd and 3rd, 1 run that run. (Briefly best and
+  3rd for 3 runs, then reverted.) One winner changed under each, Osterley on
+  21 Aug 2021; M8 differs from M5 on 3 winners. Fairness with form unchanged,
+  3 seeds: M5 built-in edges +4.7 / −3.3 / −1.3 wins (George / Raju / Duncan;
+  was +5.0 / −3.7 / −1.3), M8 +4.4 / −2.6 / −1.7 (was +4.7 / −2.9 / −1.7).
+  Buggy win rates, the frequency edge and the steadiness edge are unchanged.
+- **Target trend: the floor now shows on the buggy lines.** Under M6, M7 and
+  M8, a Saturday with 1–4 buggy runs in the window drew the raw buggy target,
+  not the bridged one (regular target × (1 + handicap)) that the head-to-head
+  actually uses. `trend_lines` now bridges those points, and their hover
+  says so. A Saturday with no buggy runs at all still breaks the line, as in
+  `v_saturday_targets`. The spread chart is unchanged: it still shows the
+  method's own buggy target.
+- **M8 added**: M5 plus the buggy floor, bridged with its own handicaps,
+  George 12% and Duncan 5% (`HANDICAP_OVERRIDE`). Those were measured from each
+  runner's first buggy run to 5 Dec 2026, against the database's 13% and 15%.
+  The other methods keep the database's. M8 changes 3 winners against M5.
+  It only partly mends M5: buggy runs win 53–55% (M5 55–62%, fair 45–46%), and
+  the weekly runner still beats a 3-weekly one only 38–41%.
+- **Fairness review.** The owner set the framework: a win means "closest to
+  your good days"; the tests are equal win odds, rewarding real improvement and
+  stability with few runs; buggy is judged separately; the steadiness edge is
+  weighed. `scripts/fairness.py` (new) measures every method the same way. One
+  reviewer per method judged M0, M1, M2, M4 and M5 against the framework
+  (`results/reviews/`). Finding: fixed ranks make a short window, which means
+  every buggy target, easier.
+- **M6 and M7 added**: the latest 13 runs in 182 days, then a point that scales
+  with the run count (Weibull position 3/14 and 1/4: the 3rd-best, and halfway
+  between the 3rd and 4th, of 13). Both have a **buggy floor**: under 5 buggy
+  runs, the target is the regular one × (1 + handicap). Over 3 seeds, no runner
+  has more than 2 wins of built-in edge, and the frequency edge is gone. The
+  steadiness edge is 67% and 65%. They change 41 and 40 winners against M0.
+- **M1, M2 and M4 removed** from the report (M3 was dropped on 2 Nov 2026). At their
+  removal, against M0 on data to 5 Dec 2026:
+  - M2: 1sts George 96, Raju 90, Duncan 31; 39 winners changed.
+  - M4: 1sts 80, 99, 38; 19 winners changed.
+  - M1: 1sts 96, 92, 29; 39 winners changed.
+  - Fairness: M2's steady runner won 74% and its buggy runs 53–61%. M4 had no
+    edge, but a median target and stale buggy windows.
+  - M1's built-in edges were George +6.2, Raju −2.9 and Duncan −3.3 wins. Its
+    buggy runs won 63–67%, and its weekly runner beat a 3-weekly one 28%.
 - **One year filter** for the four charts (how each target moves, target time
   over time, spread, each run against its target): a from–to range in the
   pinned bar at the top. It replaces the scatter's year boxes and the spread
