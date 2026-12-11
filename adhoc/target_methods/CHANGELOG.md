@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-11
+- **Proposal: every review fix that needed no decision** (`PROPOSAL_REVIEW.md`
+  § Status). Claims about short windows now say "5 or more runs"; the
+  handicap set 1 target, not 4, and changes 1 of the 42 winners on its own;
+  a trade-offs row for each runner's built-in edge (George +4.5 to +4.7
+  wins); buggy win rates carry their 18 and 8 head-to-heads and a caveat;
+  every simulated figure is a range over three seeds; ranked counts (459
+  targets, 215 for Raju); next week's targets and the reason for the change
+  open the page; who took whose 1sts; plainer wording; seconds beside
+  percentages; charts say how many runs sit off them. Page fixes: stuck
+  empty-state text, the axis drag after an empty view, a nav that now
+  sticks, the picker and calendars on a phone, redraws on scroll, contrast,
+  tap targets, labels for screen readers, one date format and one minus
+  sign, year ranges that cannot invert. Data 0.62 → 0.43 MB.
+- **`fairness_seed2.json`, `fairness_seed3.json`**: seeds 20261211 and
+  20261212, read by `build_proposal.py` with `fairness.json`.
+
 ## 2026-12-10
 - **Proposal page** (`build_proposal.py`, `proposal_template.html`): the case
   for M5, written for George and Duncan. Every head-to-head recalculated, with

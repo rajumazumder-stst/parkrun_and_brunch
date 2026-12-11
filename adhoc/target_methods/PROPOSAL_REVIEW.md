@@ -5,6 +5,26 @@ Four reviews of `output/proposal.html` (built from `scripts/build_proposal.py`
 10 Dec 2026 against data to 5 Dec 2026. **Nothing here is done yet.** The page
 must not be published to George and Duncan until section 1 is resolved.
 
+## Status, 11 Dec 2026
+
+**Done** (everything that needed no decision): 1.2–1.8, 1.10; 2.1 (the
+"why" sentence and next week's targets at the top, `*` footnote — not the
+ask), 2.2 (the "1sts that change hands" table — not the Duncan box), 2.3,
+2.4, 2.6 (streaks and the cumulative chart — not the option-(a) pointer),
+2.7, 2.8, 2.9 (bold key words only), 2.10 (row labels; why beating your
+target can still ease it; the tree page's wording), 2.11; 3.1–3.5, 3.7–3.18.
+Simulated figures now come from three seeds (`results/fairness.json`,
+`fairness_seed2.json`, `fairness_seed3.json`) and are shown as ranges.
+Checked in headless Chrome at 500 and 1200 px: no overflow, nav sticks, no
+script errors, empty states clear, the axis drag survives an empty view.
+
+**Left, all waiting on Raju:** A / 1.1 (scenario figures), B (the ask, and
+2.1's ask on the first screen, 2.6's pointer to option (a)), C (the Duncan
+box), 1.9 (aims or side effects), 2.5 (trim to an appendix), 2.9's "happy to
+talk it over at brunch", 2.10's "beat your best is less often harder than
+beat your 2nd" (a tie-weighting artefact, so it follows A), and 3.6 (a tap
+alternative to the hover-only "why the target moved").
+
 Reviews: numbers and claims · the reader (George and Duncan) · page code and
 UX (measured in headless Chrome, 500 px minimum width) · an independent
 re-count of the scenario model.

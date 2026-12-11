@@ -156,9 +156,13 @@ median over the same 13 runs, every tie pattern weighted equally (4,096 patterns
 never makes the target easier. It also copies `scenario_tree.html` to `output/`:
 the same scenarios as a tree, with counts and shares at every branch.
 
+Simulated figures are read from every `results/fairness*.json` and shown as
+ranges over the seeds: run `fairness.py <seed> results/fairness_seedN.json`
+to add one.
+
 **Not ready to share.** `PROPOSAL_REVIEW.md` lists what four reviews found on
-10 Dec 2026 (factual errors, three decisions for Raju, reader changes, page
-bugs). Work through it before publishing the page.
+10 Dec 2026. Everything that needed no decision was done on 11 Dec; its
+Status section lists what still waits on Raju.
 
 It writes `output/target_methods.html` (about 7 MB, gitignored; open it
 directly or through `python -m http.server`) and `results/summary.csv`. Run

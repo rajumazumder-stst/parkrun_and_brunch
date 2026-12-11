@@ -1,0 +1,786 @@
+{
+ "data_to": "2026-12-05",
+ "seed": 20261212,
+ "methods": {
+  "M0": {
+   "name": "Current \u2014 91-day median",
+   "null_vs_fair_vs_actual_wins": [
+    {
+     "athlete": "Duncan",
+     "exp_win": 29.2,
+     "fair": 28.8,
+     "won": 39.0,
+     "null_edge_wins": 0.4
+    },
+    {
+     "athlete": "George",
+     "exp_win": 83.1,
+     "fair": 84.8,
+     "won": 82.0,
+     "null_edge_wins": -1.7
+    },
+    {
+     "athlete": "Raju",
+     "exp_win": 104.8,
+     "fair": 103.3,
+     "won": 97.0,
+     "null_edge_wins": 1.5
+    }
+   ],
+   "by_athlete_mode": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "contests": 8.0,
+     "null_win_rate": 0.418,
+     "fair_rate": 0.458,
+     "actual_win_rate": 0.25
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "contests": 58.0,
+     "null_win_rate": 0.445,
+     "fair_rate": 0.434,
+     "actual_win_rate": 0.638
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "contests": 18.0,
+     "null_win_rate": 0.462,
+     "fair_rate": 0.454,
+     "actual_win_rate": 0.278
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "contests": 160.0,
+     "null_win_rate": 0.467,
+     "fair_rate": 0.479,
+     "actual_win_rate": 0.481
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "contests": 215.0,
+     "null_win_rate": 0.487,
+     "fair_rate": 0.481,
+     "actual_win_rate": 0.451
+    }
+   ],
+   "target_noise": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "median_n_window": 3.0,
+     "median_target_cv_pct": 2.24,
+     "p90_target_cv_pct": 3.25
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "median_n_window": 12.0,
+     "median_target_cv_pct": 1.74,
+     "p90_target_cv_pct": 2.29
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "median_n_window": 4.0,
+     "median_target_cv_pct": 1.81,
+     "p90_target_cv_pct": 3.08
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "median_n_window": 10.0,
+     "median_target_cv_pct": 1.52,
+     "p90_target_cv_pct": 2.58
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "median_n_window": 10.0,
+     "median_target_cv_pct": 1.5,
+     "p90_target_cv_pct": 2.55
+    }
+   ],
+   "weekly_jitter": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 3.5
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.29,
+     "p90_weekly_move_pct": 1.33
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "median_weekly_move_pct": 0.36,
+     "p90_weekly_move_pct": 2.22
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.33,
+     "p90_weekly_move_pct": 1.4
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.21,
+     "p90_weekly_move_pct": 1.28
+    }
+   ],
+   "synthetic": {
+    "steady_vs_streaky_P_steady_wins": 0.5,
+    "weekly_vs_3weekly_P_weekly_wins": 0.509,
+    "weekly_vs_sparse25pct_P_weekly_wins": 0.488,
+    "improver_P_win_wk0-12_after": 0.654,
+    "improver_P_win_wk13-25_after": 0.491,
+    "improver_P_win_wk26-38_after": 0.501,
+    "improver_P_win_wk39-59_after": 0.494,
+    "improver_P_win_before": 0.501,
+    "decliner_P_win_wk0-12_after": 0.376,
+    "decliner_P_win_wk13-25_after": 0.513,
+    "decliner_P_win_wk26-38_after": 0.501,
+    "decliner_P_win_wk39-59_after": 0.498,
+    "decliner_P_win_before": 0.504,
+    "lag_weeks_50pct": 6.0,
+    "lag_weeks_90pct": 11.0,
+    "decline_lag_weeks_50pct": 7.0,
+    "decline_lag_weeks_90pct": 12.0
+   }
+  },
+  "M5": {
+   "name": "M5 \u2014 last 13 runs in 182 days, 2nd/4th-best midpoint, handicaps George 12%, Duncan 5%",
+   "null_vs_fair_vs_actual_wins": [
+    {
+     "athlete": "Duncan",
+     "exp_win": 27.6,
+     "fair": 28.8,
+     "won": 28.0,
+     "null_edge_wins": -1.2
+    },
+    {
+     "athlete": "George",
+     "exp_win": 89.4,
+     "fair": 84.8,
+     "won": 94.0,
+     "null_edge_wins": 4.6
+    },
+    {
+     "athlete": "Raju",
+     "exp_win": 100.0,
+     "fair": 103.3,
+     "won": 96.0,
+     "null_edge_wins": -3.3
+    }
+   ],
+   "by_athlete_mode": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "contests": 8.0,
+     "null_win_rate": 0.623,
+     "fair_rate": 0.458,
+     "actual_win_rate": 0.5
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "contests": 58.0,
+     "null_win_rate": 0.39,
+     "fair_rate": 0.434,
+     "actual_win_rate": 0.414
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "contests": 18.0,
+     "null_win_rate": 0.554,
+     "fair_rate": 0.454,
+     "actual_win_rate": 0.5
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "contests": 160.0,
+     "null_win_rate": 0.496,
+     "fair_rate": 0.479,
+     "actual_win_rate": 0.531
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "contests": 215.0,
+     "null_win_rate": 0.465,
+     "fair_rate": 0.481,
+     "actual_win_rate": 0.447
+    }
+   ],
+   "target_noise": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "median_n_window": 5.0,
+     "median_target_cv_pct": 2.39,
+     "p90_target_cv_pct": 4.53
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.6,
+     "p90_target_cv_pct": 2.75
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "median_n_window": 7.5,
+     "median_target_cv_pct": 1.63,
+     "p90_target_cv_pct": 15.08
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.0,
+     "p90_target_cv_pct": 1.62
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.2,
+     "p90_target_cv_pct": 1.84
+    }
+   ],
+   "weekly_jitter": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 2.77
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 1.5
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 1.73
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 0.88
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 0.99
+    }
+   ],
+   "synthetic": {
+    "steady_vs_streaky_P_steady_wins": 0.679,
+    "weekly_vs_3weekly_P_weekly_wins": 0.399,
+    "weekly_vs_sparse25pct_P_weekly_wins": 0.352,
+    "improver_P_win_wk0-12_after": 0.624,
+    "improver_P_win_wk13-25_after": 0.504,
+    "improver_P_win_wk26-38_after": 0.507,
+    "improver_P_win_wk39-59_after": 0.509,
+    "improver_P_win_before": 0.508,
+    "decliner_P_win_wk0-12_after": 0.347,
+    "decliner_P_win_wk13-25_after": 0.501,
+    "decliner_P_win_wk26-38_after": 0.507,
+    "decliner_P_win_wk39-59_after": 0.512,
+    "decliner_P_win_before": 0.508,
+    "lag_weeks_50pct": 6.5,
+    "lag_weeks_90pct": 10.0,
+    "decline_lag_weeks_50pct": 7.0,
+    "decline_lag_weeks_90pct": 12.0
+   }
+  },
+  "M6": {
+   "name": "M6 \u2014 last 13 runs in 182 days, 21% point, buggy floor",
+   "null_vs_fair_vs_actual_wins": [
+    {
+     "athlete": "Duncan",
+     "exp_win": 26.9,
+     "fair": 28.8,
+     "won": 28.0,
+     "null_edge_wins": -1.9
+    },
+    {
+     "athlete": "George",
+     "exp_win": 86.9,
+     "fair": 84.8,
+     "won": 91.0,
+     "null_edge_wins": 2.1
+    },
+    {
+     "athlete": "Raju",
+     "exp_win": 103.2,
+     "fair": 103.3,
+     "won": 98.0,
+     "null_edge_wins": -0.1
+    }
+   ],
+   "by_athlete_mode": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "contests": 8.0,
+     "null_win_rate": 0.395,
+     "fair_rate": 0.458,
+     "actual_win_rate": 0.375
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "contests": 58.0,
+     "null_win_rate": 0.41,
+     "fair_rate": 0.434,
+     "actual_win_rate": 0.431
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "contests": 18.0,
+     "null_win_rate": 0.417,
+     "fair_rate": 0.454,
+     "actual_win_rate": 0.444
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "contests": 160.0,
+     "null_win_rate": 0.496,
+     "fair_rate": 0.479,
+     "actual_win_rate": 0.519
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "contests": 215.0,
+     "null_win_rate": 0.48,
+     "fair_rate": 0.481,
+     "actual_win_rate": 0.456
+    }
+   ],
+   "target_noise": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "median_n_window": 5.0,
+     "median_target_cv_pct": 1.82,
+     "p90_target_cv_pct": 2.44
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.86,
+     "p90_target_cv_pct": 3.16
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "median_n_window": 8.0,
+     "median_target_cv_pct": 1.84,
+     "p90_target_cv_pct": 2.22
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.1,
+     "p90_target_cv_pct": 1.83
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.3,
+     "p90_target_cv_pct": 1.99
+    }
+   ],
+   "weekly_jitter": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 0.81
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 1.53
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 1.23
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 0.74
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 0.91
+    }
+   ],
+   "synthetic": {
+    "steady_vs_streaky_P_steady_wins": 0.673,
+    "weekly_vs_3weekly_P_weekly_wins": 0.511,
+    "weekly_vs_sparse25pct_P_weekly_wins": 0.518,
+    "improver_P_win_wk0-12_after": 0.626,
+    "improver_P_win_wk13-25_after": 0.499,
+    "improver_P_win_wk26-38_after": 0.502,
+    "improver_P_win_wk39-59_after": 0.514,
+    "improver_P_win_before": 0.501,
+    "decliner_P_win_wk0-12_after": 0.343,
+    "decliner_P_win_wk13-25_after": 0.496,
+    "decliner_P_win_wk26-38_after": 0.506,
+    "decliner_P_win_wk39-59_after": 0.501,
+    "decliner_P_win_before": 0.499,
+    "lag_weeks_50pct": 5.0,
+    "lag_weeks_90pct": 13.0,
+    "decline_lag_weeks_50pct": 7.5,
+    "decline_lag_weeks_90pct": 11.0
+   }
+  },
+  "M7": {
+   "name": "M7 \u2014 last 13 runs in 182 days, 25% point, buggy floor",
+   "null_vs_fair_vs_actual_wins": [
+    {
+     "athlete": "Duncan",
+     "exp_win": 27.3,
+     "fair": 28.8,
+     "won": 28.0,
+     "null_edge_wins": -1.5
+    },
+    {
+     "athlete": "George",
+     "exp_win": 85.7,
+     "fair": 84.8,
+     "won": 89.0,
+     "null_edge_wins": 0.9
+    },
+    {
+     "athlete": "Raju",
+     "exp_win": 104.0,
+     "fair": 103.3,
+     "won": 100.0,
+     "null_edge_wins": 0.7
+    }
+   ],
+   "by_athlete_mode": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "contests": 8.0,
+     "null_win_rate": 0.419,
+     "fair_rate": 0.458,
+     "actual_win_rate": 0.375
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "contests": 58.0,
+     "null_win_rate": 0.413,
+     "fair_rate": 0.434,
+     "actual_win_rate": 0.431
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "contests": 18.0,
+     "null_win_rate": 0.416,
+     "fair_rate": 0.454,
+     "actual_win_rate": 0.444
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "contests": 160.0,
+     "null_win_rate": 0.489,
+     "fair_rate": 0.479,
+     "actual_win_rate": 0.506
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "contests": 215.0,
+     "null_win_rate": 0.484,
+     "fair_rate": 0.481,
+     "actual_win_rate": 0.465
+    }
+   ],
+   "target_noise": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "median_n_window": 5.0,
+     "median_target_cv_pct": 2.03,
+     "p90_target_cv_pct": 2.51
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.68,
+     "p90_target_cv_pct": 2.82
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "median_n_window": 8.0,
+     "median_target_cv_pct": 1.88,
+     "p90_target_cv_pct": 4.5
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.05,
+     "p90_target_cv_pct": 1.77
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.26,
+     "p90_target_cv_pct": 1.78
+    }
+   ],
+   "weekly_jitter": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 0.94
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 1.62
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 1.37
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 0.8
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 0.85
+    }
+   ],
+   "synthetic": {
+    "steady_vs_streaky_P_steady_wins": 0.649,
+    "weekly_vs_3weekly_P_weekly_wins": 0.501,
+    "weekly_vs_sparse25pct_P_weekly_wins": 0.516,
+    "improver_P_win_wk0-12_after": 0.621,
+    "improver_P_win_wk13-25_after": 0.511,
+    "improver_P_win_wk26-38_after": 0.503,
+    "improver_P_win_wk39-59_after": 0.509,
+    "improver_P_win_before": 0.5,
+    "decliner_P_win_wk0-12_after": 0.337,
+    "decliner_P_win_wk13-25_after": 0.505,
+    "decliner_P_win_wk26-38_after": 0.495,
+    "decliner_P_win_wk39-59_after": 0.504,
+    "decliner_P_win_before": 0.505,
+    "lag_weeks_50pct": 6.0,
+    "lag_weeks_90pct": 12.0,
+    "decline_lag_weeks_50pct": 8.0,
+    "decline_lag_weeks_90pct": 12.0
+   }
+  },
+  "M8": {
+   "name": "M8 \u2014 M5 + buggy floor",
+   "null_vs_fair_vs_actual_wins": [
+    {
+     "athlete": "Duncan",
+     "exp_win": 27.1,
+     "fair": 28.8,
+     "won": 27.0,
+     "null_edge_wins": -1.7
+    },
+    {
+     "athlete": "George",
+     "exp_win": 89.0,
+     "fair": 84.8,
+     "won": 95.0,
+     "null_edge_wins": 4.2
+    },
+    {
+     "athlete": "Raju",
+     "exp_win": 100.8,
+     "fair": 103.3,
+     "won": 96.0,
+     "null_edge_wins": -2.5
+    }
+   ],
+   "by_athlete_mode": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "contests": 8.0,
+     "null_win_rate": 0.55,
+     "fair_rate": 0.458,
+     "actual_win_rate": 0.375
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "contests": 58.0,
+     "null_win_rate": 0.392,
+     "fair_rate": 0.434,
+     "actual_win_rate": 0.414
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "contests": 18.0,
+     "null_win_rate": 0.526,
+     "fair_rate": 0.454,
+     "actual_win_rate": 0.556
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "contests": 160.0,
+     "null_win_rate": 0.497,
+     "fair_rate": 0.479,
+     "actual_win_rate": 0.531
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "contests": 215.0,
+     "null_win_rate": 0.469,
+     "fair_rate": 0.481,
+     "actual_win_rate": 0.447
+    }
+   ],
+   "target_noise": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "median_n_window": 5.0,
+     "median_target_cv_pct": 2.24,
+     "p90_target_cv_pct": 4.34
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.66,
+     "p90_target_cv_pct": 2.69
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "median_n_window": 8.0,
+     "median_target_cv_pct": 1.67,
+     "p90_target_cv_pct": 13.62
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.0,
+     "p90_target_cv_pct": 1.68
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "median_n_window": 13.0,
+     "median_target_cv_pct": 1.19,
+     "p90_target_cv_pct": 1.82
+    }
+   ],
+   "weekly_jitter": [
+    {
+     "athlete": "Duncan",
+     "mode": "buggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 2.77
+    },
+    {
+     "athlete": "Duncan",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 1.5
+    },
+    {
+     "athlete": "George",
+     "mode": "buggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 1.73
+    },
+    {
+     "athlete": "George",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 0.88
+    },
+    {
+     "athlete": "Raju",
+     "mode": "nonbuggy",
+     "median_weekly_move_pct": 0.0,
+     "p90_weekly_move_pct": 0.99
+    }
+   ],
+   "synthetic": {
+    "steady_vs_streaky_P_steady_wins": 0.673,
+    "weekly_vs_3weekly_P_weekly_wins": 0.397,
+    "weekly_vs_sparse25pct_P_weekly_wins": 0.34,
+    "improver_P_win_wk0-12_after": 0.627,
+    "improver_P_win_wk13-25_after": 0.493,
+    "improver_P_win_wk26-38_after": 0.512,
+    "improver_P_win_wk39-59_after": 0.517,
+    "improver_P_win_before": 0.494,
+    "decliner_P_win_wk0-12_after": 0.343,
+    "decliner_P_win_wk13-25_after": 0.495,
+    "decliner_P_win_wk26-38_after": 0.496,
+    "decliner_P_win_wk39-59_after": 0.487,
+    "decliner_P_win_before": 0.507,
+    "lag_weeks_50pct": 5.0,
+    "lag_weeks_90pct": 11.0,
+    "decline_lag_weeks_50pct": 9.0,
+    "decline_lag_weeks_90pct": 12.5
+   }
+  }
+ }
+}

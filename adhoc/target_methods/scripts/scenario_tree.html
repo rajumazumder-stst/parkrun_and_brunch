@@ -14,7 +14,7 @@
    LAYOUT: method switch and totals on top, then the tree; one column. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121314);--ink:light-dark(#17191b,#eceae6);--muted:light-dark(#5d6166,#a3a6aa);
  --line:light-dark(#dcdad6,#34363a);--soft:light-dark(#f4f3f0,#1b1c1e);
- --harder:light-dark(#b4234b,#f0668a);--same:light-dark(#82868b,#8a8e93);--easier:light-dark(#1f6fb2,#5fa8e6)}
+ --harder:light-dark(#b4234b,#f0668a);--same:light-dark(#6e7277,#8a8e93);--easier:light-dark(#1f6fb2,#5fa8e6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
@@ -38,11 +38,11 @@ summary{cursor:pointer;min-height:44px;padding:6px 0;list-style-position:outside
 .node .lab b{font-weight:600}.node .cnt{font-size:14px;color:var(--muted)}
 .bar{display:flex;height:12px;border-radius:2px;overflow:hidden;margin:4px 0 2px}.bar span{display:block}
 .hb{background:var(--harder)}.sb{background:var(--same)}.eb{background:var(--easier)}
-.split{font-size:13px;white-space:nowrap}
+.split{font-size:13px}
 @media(max-width:640px){.node{grid-template-columns:minmax(0,1fr)}}
 .leaf{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:5px 0;font-size:15px}
 .leaf .cnt{color:var(--muted);font-size:14px;white-space:nowrap;text-align:right}
-.pill{display:inline-block;padding:1px 9px;border-radius:10px;font-size:13px;font-weight:600;color:#fff;white-space:nowrap}
+.pill{display:inline-block;padding:1px 9px;border-radius:10px;font-size:13px;font-weight:600;color:light-dark(#fff,#121314);white-space:nowrap}
 .pill.H{background:var(--harder)}.pill.S{background:var(--same)}.pill.E{background:var(--easier)}
 </style>
 </head>
@@ -55,7 +55,7 @@ summary{cursor:pointer;min-height:44px;padding:6px 0;list-style-position:outside
   <li><b>where the new run lands</b>: faster than all, equal to any of the distinct times, in any gap between them, or slower than all. A pattern with <i>k</i> different times has 2<i>k</i> + 1 places;</li>
   <li><b>which of the 13 runs leaves</b>: 13 choices.</li>
  </ul>
- <p>Every scenario counts once, so all are equally likely. Percentages on a branch are its share of the branch above it.</p>
+ <p>We count each case once. In real runs equal times are much rarer than that implies, so these counts overstate how often the target stays the same. Percentages on a branch are its share of the branch above it.</p>
  <div class="seg" id="meth" role="group" aria-label="Method">
   <button type="button" data-m="P">Proposed: midpoint of 2nd and 4th-best</button>
   <button type="button" data-m="C">Current: median (the 7th of 13)</button>

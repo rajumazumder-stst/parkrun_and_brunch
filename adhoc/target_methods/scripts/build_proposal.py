@@ -15,6 +15,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import duckdb
 import numpy as np
 import pandas as pd
 
@@ -24,7 +25,8 @@ from build_report import FACETS, ATHLETE_COLORS, MEDAL, _day, fmt_time, ordinal
 HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE / "proposal_template.html"
 OUTPUT = b.TOPIC / "output" / "proposal.html"
-FAIRNESS = b.TOPIC / "results" / "fairness.json"
+# fairness.json (default seed) plus fairness_seed*.json: every simulated figure is shown as a range over seeds.
+FAIRNESS = sorted((b.TOPIC / "results").glob("fairness*.json"))
 TREE = HERE / "scenario_tree.html"                 # standalone: works it all out in the page
 TREE_OUT = b.TOPIC / "output" / "scenario_tree.html"
 OLD, NEW = "M0", "M5"
@@ -89,7 +91,7 @@ def _cases(ties: bool, method: str):
 
 def place_label(k) -> str:
     return (f"Beat your {ordinal(k)} time" if k == 1 else
-            f"Beat your {ordinal(k)}-best time (not your {ordinal(k - 1)})" if isinstance(k, int) and k <= 13 else
+            f"Beat your {ordinal(k)}-best time; level with or slower than your {ordinal(k - 1)}" if isinstance(k, int) and k <= 13 else
             "Slower than (or equal to) all 13" if k == 14 else
             "Beat your target time" if k == "target" else "Did not beat your target time")
 
@@ -206,7 +208,6 @@ def trend_data(runs, series, lolf, start, until):
         for m in (OLD, NEW):
             vals = [b.RULES[m](s, np.datetime64(d, "D")) for d in sats]
             line[m] = [float(t) if n else None for t, n, _ in vals]
-            line[m + "n"] = [int(n) for _, n, _ in vals]
         r = runs[(runs["athlete_name"] == name) & (runs["mode"] == mode) & (runs["run_date"] >= start)]
         x = r[K + ["short_name", "time_seconds"]]
         for m in (OLD, NEW):
@@ -214,7 +215,7 @@ def trend_data(runs, series, lolf, start, until):
             x = x.merge(lf.rename(columns=lambda c: c if c in K else f"{c}_{m}"), on=K, how="left")
         out[fkey(name, mode)] = {
             "label": flabel(name, mode), "ath": name, "mode": mode,
-            "sats": [str(d) for d in sats], **line, "why": m5_reasons(s, sats),
+            **line, "why": m5_reasons(s, sats),
             "runs": [{"d": f"{q.run_date:%Y-%m-%d}", "ev": q.short_name or "", "t": float(q.time_seconds),
                       **{f"t{m[1]}": (None if pd.isna(getattr(q, f"target_seconds_{m}")) else
                                       float(getattr(q, f"target_seconds_{m}"))) for m in (OLD, NEW)},
@@ -222,10 +223,26 @@ def trend_data(runs, series, lolf, start, until):
                                       float(getattr(q, f"pct_{m}"))) for m in (OLD, NEW)},
                       **{f"n{m[1]}": (None if pd.isna(getattr(q, f"n_window_{m}")) else
                                       int(getattr(q, f"n_window_{m}"))) for m in (OLD, NEW)},
-                      **{f"b{m[1]}": bool(getattr(q, f"bridged_{m}") == True) for m in (OLD, NEW)}}
+                      "b5": bool(getattr(q, f"bridged_{NEW}") == True)}
                      for q in x.itertuples()],
         }
-    return out
+    return [str(d) for d in sats], out
+
+
+def fair_ranges(files):
+    """Every simulated or null-test figure as [low, high] over the seeds run."""
+    res = [json.loads(f.read_text())["methods"] for f in files]
+    lohi = lambda v: [min(v), max(v)]  # noqa: E731
+    out = {}
+    for m in (OLD, NEW):
+        syn = [r[m]["synthetic"] for r in res]
+        edge = [{x["athlete"]: x["null_edge_wins"] for x in r[m]["null_vs_fair_vs_actual_wins"]} for r in res]
+        bug = [{x["athlete"]: x for x in r[m]["by_athlete_mode"] if x["mode"] == "buggy"} for r in res]
+        out[m] = {"syn": {k: lohi([s[k] for s in syn]) for k in syn[0]},
+                  "edge": {n: lohi([e[n] for e in edge]) for n in edge[0]},
+                  "buggy": {n: {"null": lohi([g[n]["null_win_rate"] for g in bug]), "fair": bug[0][n]["fair_rate"],
+                                "n": int(bug[0][n]["contests"])} for n in bug[0]}}
+    return {"seeds": len(files), **out}
 
 
 def unchanged_share(trend):
@@ -268,30 +285,43 @@ def main() -> None:
         for m in (OLD, NEW):
             t = b.targets(p, series, hc[m], b.RULES[m]).iloc[0]
             row[m] = {"t": float(t.target_seconds) if t.n_window else None, "n": int(t.n_window),
-                      "bridged": t.target_basis != mode, "how": t.how}
+                      "bridged": t.target_basis != mode}
         now.append(row)
 
-    # Target change per runner per head-to-head.
-    j = tg[OLD].merge(tg[NEW], on=K, suffixes=("_0", "_5"))
-    j = j[(j["n_window_0"] >= 1) & (j["n_window_5"] >= 1)]
-    j["chg"] = (j["target_seconds_5"] - j["target_seconds_0"]) / j["target_seconds_0"] * 100
-    hist = [{"ath": r.athlete_name_0, "mode": r.mode_0, "y": r.run_date.year, "c": round(r.chg, 2)} for r in j.itertuples()]
-
-    # Runs behind each head-to-head target, own mode only (a bridged target borrows the other's).
+    # Runs behind each ranked head-to-head target, own mode only (a bridged target borrows the other's).
     nwin = {}
     for name, mode in FACETS:
         nwin[fkey(name, mode)] = {"label": flabel(name, mode), "ath": name}
         for m in (OLD, NEW):
-            t = tg[m]
+            t = h2h[m]
             v = t.loc[(t["athlete_name"] == name) & (t["mode"] == mode) & (t["target_basis"] == mode), "n_window"]
             nwin[fkey(name, mode)][m] = {"med": float(v.median()), "q1": float(v.quantile(.25)),
                                          "q3": float(v.quantile(.75)), "le5": round(100 * (v <= 5).mean()),
                                          "n": int(len(v))}
 
-    bridged = {m: int((t["target_basis"] != t["mode"]).sum()) for m, t in tg.items()}
+    # Targets the handicap set: ranked runners whose own mode had no runs in the window.
+    bridged = {m: [{"d": _day(r.run_date), "ev": r.short_name, "who": flabel(r.athlete_name, r.mode)}
+                   for r in h[h["target_basis"] != h["mode"]].itertuples()] for m, h in h2h.items()}
+    # Winners that change from the new handicaps alone: the proposed rule with today's handicaps.
+    occ_oldhc = b._occ(b.rank(b.targets(parts, series, hc[OLD], b.RULES[NEW])))
+    hcflip = sum(v == "Winner changed" for v in b.verdicts(occ_oldhc, occ[NEW]).values())
 
-    # One row per head-to-head for the calendar, and one per runner for the working.
-    cal, calc = [], []
+    # Each buggy runner's runs since their first buggy run, the handicap's evidence.
+    con = duckdb.connect(b.resolve_db(), read_only=True)
+    hmethod = dict(con.execute("SELECT athlete_id, method FROM parkrun.buggy_handicap").fetchall())
+    con.close()
+    hcev = {}
+    for n in ("George", "Duncan"):
+        r = runs[runs["athlete_name"] == n]
+        since = r[r["run_date"] >= r.loc[r["is_buggy"] == True, "run_date"].min()]  # noqa: E712
+        hcev[n] = {"from": _day(since["run_date"].min()), "buggy": int((since["mode"] == "buggy").sum()),
+                   "regular": int((since["mode"] == "nonbuggy").sum()), "method": hmethod.get(ids[n])}
+    # Runs in the last 12 months, for "who runs most often".
+    recent = runs[runs["run_date"] > last - pd.Timedelta(days=365)]
+    nrecent = {n: int((recent["athlete_name"] == n).sum()) for n in ATHLETE_COLORS}
+
+    # One row per head-to-head: the calendar, the side-by-side cards, the working table and the histogram.
+    cal = []
     for k in sorted(occ[OLD], key=lambda k: k[1]):
         g0, g5 = occ[OLD][k], occ[NEW][k]
         m = g0.merge(g5, on=K, suffixes=("0", "5"))
@@ -302,17 +332,10 @@ def main() -> None:
                            "t0": float(r.target_seconds0), "p0": float(r.pct_diff0), "l0": int(r.place_rank0),
                            "n0": int(r.n_window0), "b0": r.target_basis0,
                            "t5": float(r.target_seconds5), "p5": float(r.pct_diff5), "l5": int(r.place_rank5),
-                           "n5": int(r.n_window5), "b5": r.target_basis5}
+                           "n5": int(r.n_window5), "b5": r.target_basis5, "h0": r.how0, "h5": r.how5}
                           for r in m.itertuples()]})
-        for r in m.itertuples():
-            calc.append({"d": f"{k[1]:%Y-%m-%d}", "day": _day(k[1]), "ev": r.short_name0, "ath": r.athlete_name0,
-                         "mode": r.mode0, "time": fmt_time(r.actual_seconds0),
-                         "t0": fmt_time(r.target_seconds0), "p0": f"{r.pct_diff0:+.2f}%", "pl0": int(r.place_rank0),
-                         "t5": fmt_time(r.target_seconds5), "p5": f"{r.pct_diff5:+.2f}%", "pl5": int(r.place_rank5),
-                         "h0": r.how0, "h5": r.how5, "v": vs[k]})
-    calc.reverse()
 
-    trend = trend_data(runs, series, lolf, start, next_sat)
+    sats, trend = trend_data(runs, series, lolf, start, next_sat)
 
     # Calculator: each runner's latest regular runs as of next Saturday, oldest first.
     calcu = {}
@@ -320,17 +343,15 @@ def main() -> None:
         cd, ct = b.window_runs(NEW, series[(ids[n], "nonbuggy")], np.datetime64(next_sat.date(), "D"))
         calcu[n] = [{"d": _day(d), "t": float(t)} for d, t in zip(cd, ct)]
 
-    fair = json.loads(FAIRNESS.read_text())["methods"]
-
     data = {
         "colors": ATHLETE_COLORS, "dataTo": _day(last), "nextSat": _day(next_sat), "firstH2H": _day(start),
         "nOcc": len(occ[OLD]), "verdicts": dict(Counter(vs.values())), "places": places, "now": now,
-        "hist": hist, "nwin": nwin, "bridged": bridged,
-        "cal": cal, "calc": calc, "trend": trend, "unchanged": unchanged_share(trend),
+        "nwin": nwin, "bridged": bridged, "hcflip": hcflip, "hcev": hcev, "nrecent": nrecent,
+        "cal": cal, "sats": sats, "trend": trend, "unchanged": unchanged_share(trend),
         "calcu": calcu,
         "scen": {m: scenarios(True, m) for m in (OLD, NEW)},   # every tie pattern, as the scenario tree counts them
         "grid": {m: scenario_grid(m) for m in (OLD, NEW)},
-        "fair": {m: {"synthetic": fair[m]["synthetic"], "by_mode": fair[m]["by_athlete_mode"]} for m in (OLD, NEW)},
+        "fair": fair_ranges(FAIRNESS),
         "handicap": {"George": [hc[OLD][ids["George"]], hc[NEW][ids["George"]]],
                      "Duncan": [hc[OLD][ids["Duncan"]], hc[NEW][ids["Duncan"]]]},
     }
@@ -341,7 +362,8 @@ def main() -> None:
     for m, key in ((NEW, "P"), (OLD, "C")):          # the tree and the table count the same scenarios
         n = sum(lf[1] for k in tree[key]["kids"] for d in k["kids"] for lf in d["leaves"])
         assert n == sum(r["n"] for r in data["scen"][m] if r["k"] not in ("all", "target", "missed")), m
-    TREE_OUT.write_text(TREE.read_text().replace("/*__DATA__*/null", json.dumps(tree, separators=(",", ":"))))
+    TREE_OUT.write_text(TREE.read_text().replace("/*__DATA__*/null",
+                                                  json.dumps(tree, separators=(",", ":")).replace("</", "<\\/")))
     print(f"wrote {OUTPUT} ({OUTPUT.stat().st_size / 1e6:.2f} MB) and {TREE_OUT}; verdicts {data['verdicts']}")
 
 
