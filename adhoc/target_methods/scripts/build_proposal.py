@@ -89,11 +89,30 @@ def _cases(ties: bool, method: str):
                 yield k, d + 1, key, eq, x < T, o
 
 
-def place_label(k) -> str:
+def place_label(k, ties: bool = True) -> str:
+    if not ties and isinstance(k, int):           # no two times equal: the new run sits in a gap
+        return ("Faster than your best" if k == 1 else "Slower than all 13" if k == 14 else
+                f"Between your {best(k - 1)} and {best(k)}")
     return (f"Beat your {ordinal(k)} time" if k == 1 else
             f"Beat your {ordinal(k)}-best time; level with or slower than your {ordinal(k - 1)}" if isinstance(k, int) and k <= 13 else
             "Slower than (or equal to) all 13" if k == 14 else
             "Beat your target time" if k == "target" else "Did not beat your target time")
+
+
+def real_moves(series, method: str) -> dict:
+    """The same question on real runs: every week from 13 consecutive regular
+    runs to the next (the oldest leaves, the next run comes in), per method."""
+    c = Counter()
+    for (_, mode), s in series.items():
+        if mode != "nonbuggy":
+            continue
+        t = list(s["times"])
+        for i in range(len(t) - 13):
+            T, T2 = (TARGET[method](sorted(w)) for w in (t[i:i + 13], t[i + 1:i + 14]))
+            c["harder" if T2 < T else "same" if T2 == T else "easier"] += 1
+    n = sum(c.values())
+    return {"k": "real", "label": f"Your real runs: {n:,} weeks, oldest run leaving", "n": n,
+            **{o: round(100 * c[o] / n, 1) for o in ("harder", "same", "easier")}}
 
 
 def scenarios(ties: bool, method: str) -> list:
@@ -110,7 +129,7 @@ def scenarios(ties: bool, method: str) -> list:
         c = rows[k]
         n = sum(c.values())
         if n:
-            out.append({"k": str(k), "label": f"All {n:,} scenarios" if k == "all" else place_label(k), "n": n,
+            out.append({"k": str(k), "label": f"All {n:,} scenarios" if k == "all" else place_label(k, ties), "n": n,
                         **{o: round(100 * c[o] / n, 1) for o in ("harder", "same", "easier")}})
     return out
 
@@ -245,6 +264,26 @@ def fair_ranges(files):
     return {"seeds": len(files), **out}
 
 
+def good_day_gap(h2h, series, ids) -> dict:
+    """Why a runner's target tightens: over their ranked regular head-to-heads
+    with a full 13 runs, how far the 2nd/4th-best midpoint sits ahead of the
+    middle of the same 13 (the spread), and how far the middle of those 13 sits
+    from the middle of the 91-day window (the longer window). Medians, in %."""
+    out = {}
+    for n, aid in ids.items():
+        s, gap, win = series[(aid, "nonbuggy")], [], []
+        for d in h2h.loc[(h2h["athlete_name"] == n) & (h2h["mode"] == "nonbuggy"), "run_date"]:
+            d = np.datetime64(d.date(), "D")
+            t = sorted(b.window_runs(NEW, s, d)[1])
+            if len(t) < 13:
+                continue
+            t0 = b.window_runs(OLD, s, d)[1]
+            gap.append(100 * (t[6] - TARGET[NEW](t)) / t[6])
+            win.append(100 * (t[6] - np.median(t0)) / np.median(t0))
+        out[n] = {"gap": round(float(np.median(gap)), 1), "win": round(float(np.median(win)), 1), "n": len(gap)}
+    return out
+
+
 def unchanged_share(trend):
     """Share of Saturdays (with a target both weeks) on which the target did not move."""
     res = {}
@@ -349,7 +388,9 @@ def main() -> None:
         "nwin": nwin, "bridged": bridged, "hcflip": hcflip, "hcev": hcev, "nrecent": nrecent,
         "cal": cal, "sats": sats, "trend": trend, "unchanged": unchanged_share(trend),
         "calcu": calcu,
-        "scen": {m: scenarios(True, m) for m in (OLD, NEW)},   # every tie pattern, as the scenario tree counts them
+        # No two times equal (two runs in a 13-run window share a time 0.3-0.6% of the time), plus the real runs.
+        "scen": {m: scenarios(False, m) + [real_moves(series, m)] for m in (OLD, NEW)},
+        "spread": good_day_gap(h2h[OLD], series, ids),
         "grid": {m: scenario_grid(m) for m in (OLD, NEW)},
         "fair": fair_ranges(FAIRNESS),
         "handicap": {"George": [hc[OLD][ids["George"]], hc[NEW][ids["George"]]],
@@ -361,7 +402,10 @@ def main() -> None:
     tree = {"P": scenario_tree(NEW), "C": scenario_tree(OLD)}
     for m, key in ((NEW, "P"), (OLD, "C")):          # the tree and the table count the same scenarios
         n = sum(lf[1] for k in tree[key]["kids"] for d in k["kids"] for lf in d["leaves"])
-        assert n == sum(r["n"] for r in data["scen"][m] if r["k"] not in ("all", "target", "missed")), m
+        assert n == sum(r["n"] for r in scenarios(True, m) if r["k"] not in ("all", "target", "missed")), m
+    # The real-runs row counts every week from 13 regular runs to the next.
+    nreal = sum(len(s["times"]) - 13 for (_, mode), s in series.items() if mode == "nonbuggy" and len(s["times"]) > 13)
+    assert all(data["scen"][m][-1]["n"] == nreal for m in (OLD, NEW)), nreal
     TREE_OUT.write_text(TREE.read_text().replace("/*__DATA__*/null",
                                                   json.dumps(tree, separators=(",", ":")).replace("</", "<\\/")))
     print(f"wrote {OUTPUT} ({OUTPUT.stat().st_size / 1e6:.2f} MB) and {TREE_OUT}; verdicts {data['verdicts']}")

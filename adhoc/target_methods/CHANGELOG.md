@@ -1,6 +1,16 @@
 # Changelog
 
 ## 2026-12-11
+- **Proposal: Raju's decisions enacted** (`PROPOSAL_REVIEW.md` § Status).
+  Scenario shares now count the 182 cases with no two times equal plus a
+  real-runs row (795 weeks), not every tie pattern; the tie count stays on
+  the scenario tree page as a completeness check. A "What this means for
+  Duncan" box, with the cause computed (his good days sit 3.7% ahead of his
+  middle run, against 3.0% and 2.5%). The ask says what yes and no mean and
+  ends "Happy to talk it over at brunch." Handicap after trade-offs. A
+  collapsed "For checking" appendix holds 2nd and 3rd places, each run against its target and the working; the trend
+  chart's typed axis controls fold away, and its reason for a move shows
+  in a line under the chart on hover or tap.
 - **Proposal: every review fix that needed no decision** (`PROPOSAL_REVIEW.md`
   § Status). Claims about short windows now say "5 or more runs"; the
   handicap set 1 target, not 4, and changes 1 of the 42 winners on its own;

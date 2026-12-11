@@ -18,7 +18,40 @@ Simulated figures now come from three seeds (`results/fairness.json`,
 Checked in headless Chrome at 500 and 1200 px: no overflow, nav sticks, no
 script errors, empty states clear, the axis drag survives an empty view.
 
-**Left, all waiting on Raju:** A / 1.1 (scenario figures), B (the ask, and
+**Decisions, 11 Dec 2026** (asked one at a time, not yet enacted):
+- A: lead with the realistic figures (the all-distinct grid) plus a real-runs
+  row; the tie-weighted counts move to the tree page as a completeness check.
+  Context given: two runs in one 13-run window share a time 0.3–0.6% of the
+  time (Raju 0.31, George 0.42, Duncan 0.59); sorted neighbours 2.2%.
+- B: option (b), the new method everywhere with history recalculated back
+  to 2017 (as the page is written). 2.6's pointer to option (a) is dropped.
+  A "no" means nothing changes: current method and current handicaps,
+  Duncan's 15% placeholder included. A "yes" takes effect at the next refresh.
+- C: add the Duncan box, and compute why his regular results drop before
+  giving a cause; with no clear cause, numbers only.
+- 1.9: keep the aims list as it is (consistency, declining and improvers
+  stay as aims).
+- 2.5: collapsed "For checking" appendix at the end of the same page (each run against its target, the working table, the
+  trend chart's typed axis controls, the 2nd and 3rd-place flows).
+  The scenario section stays on the main page, after the rule (Raju, 11 Dec).
+- 2.9: end the ask with "Happy to talk it over at brunch."
+- 2.10: follows A, so the "beat your best" oddity goes with the
+  tie-weighted figures; no separate decision.
+- 3.6: tapping or hovering a point on the trend chart writes its reason in
+  one line beneath it (`aria-live`); bigger triangles on touch screens. No
+  full list.
+
+All decisions made, and all enacted on 11 Dec 2026 (rebuilt, script checked
+in the stub DOM and in headless Chrome at 500 and 1200 px: no errors, no
+overflow, the appendix opens from a link and redraws its charts, the reason
+line fills on a tap). Duncan's cause, computed: within the same 13 runs his
+2nd/4th-best midpoint sits a median 3.7% ahead of his middle run (Raju 3.0,
+George 2.5); the 182-day window adds nothing (median difference 0.0%).
+Real-runs row, current method: 26.8 / 47.7 / 25.5 (the review's 26.9 / 47.4 /
+25.7 came from a slightly different count). Not checked: how it looks (the
+headless screenshots came out blank), a real phone.
+
+**Was waiting on Raju (now decided, above):** A / 1.1 (scenario figures), B (the ask, and
 2.1's ask on the first screen, 2.6's pointer to option (a)), C (the Duncan
 box), 1.9 (aims or side effects), 2.5 (trim to an appendix), 2.9's "happy to
 talk it over at brunch", 2.10's "beat your best is less often harder than
