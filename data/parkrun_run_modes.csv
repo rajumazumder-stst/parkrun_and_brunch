@@ -884,4 +884,4 @@ athlete_id,run_date,event_id,is_buggy,source,confidence,reason,set_at
 5462426,2026-11-21,2690,false,model,0.9975938118469673,"model p=0.002 on 4 features, 186 training runs, half-life 36",2026-11-21 21:45:41.675639+00
 5462426,2026-11-28,352,false,model,0.8404299493635399,"model p=0.160 on 4 features, 187 training runs, half-life 36",2026-11-28 21:34:48.647609+00
 5462426,2026-12-05,3163,true,model,0.9208083704451373,"model p=0.921 on 4 features, 188 training runs, half-life 36",2026-12-05 20:20:00.394824+00
-5462426,2026-12-12,406,true,model,0.5769149442206774,"model p=0.577 on 4 features, 189 training runs, half-life 36",2026-12-12 14:31:04.864887+00
+5462426,2026-12-12,406,false,user,,corrected by hand,2026-12-12 14:33:29.160742+00
