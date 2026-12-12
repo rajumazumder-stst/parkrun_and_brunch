@@ -156,6 +156,14 @@ median over the same 13 runs, every tie pattern weighted equally (4,096 patterns
 never makes the target easier. It also copies `scenario_tree.html` to `output/`:
 the same scenarios as a tree, with counts and shares at every branch.
 
+`build_target_tree.py` writes `output/target_tree.html` (gitignored), a separate
+page for Raju's review that the proposal does not link to: M5 only, 13 runs with
+no two times equal, 390 scenarios merged into 30 branches, each with the reason,
+the formula and a worked example. Above the tree, the proposal's stacked bars
+are redrawn on those 390 scenarios: this method against the existing median over
+all of them, then a row per landing place that opens to its formulas. It
+simulates every scenario before it writes.
+
 Simulated figures are read from every `results/fairness*.json` and shown as
 ranges over the seeds: run `fairness.py <seed> results/fairness_seedN.json`
 to add one.
