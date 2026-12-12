@@ -3,8 +3,8 @@
 ## 2026-12-12
 - **`build_target_tree.py` added**: "What moves next week's target" redrawn as
   a tree diagram on its own page, for review, with the proposal's stacked bars
-  recounted on its 390 scenarios and opening to the formulas. The proposal is
-  unchanged.
+  recounted on its 390 scenarios and opening to the formulas, existing and new
+  method side by side. The proposal is unchanged.
 
 ## 2026-12-11
 - **Proposal: Raju's decisions enacted** (`PROPOSAL_REVIEW.md` § Status).

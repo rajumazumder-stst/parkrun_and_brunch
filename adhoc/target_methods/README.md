@@ -160,9 +160,9 @@ the same scenarios as a tree, with counts and shares at every branch.
 page for Raju's review that the proposal does not link to: M5 only, 13 runs with
 no two times equal, 390 scenarios merged into 30 branches, each with the reason,
 the formula and a worked example. Above the tree, the proposal's stacked bars
-are redrawn on those 390 scenarios: this method against the existing median over
-all of them, then a row per landing place that opens to its formulas. It
-simulates every scenario before it writes.
+are redrawn on those 390 scenarios with the existing median beside the new
+method: one row for all of them, then a row per landing place that opens to both
+methods' formulas. It simulates every scenario under both before it writes.
 
 Simulated figures are read from every `results/fairness*.json` and shown as
 ranges over the seeds: run `fairness.py <seed> results/fairness_seedN.json`

@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "output" / "target_tree.html"
-NAMES = ["best", "2nd", "3rd", "4th", "5th"]
+NAMES = ["best", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"]
 
 # The example. The 3rd best is the only time that differs between the two target positions.
 EX = {"1st": 1260, "2nd": 1280, "4th": 1300, "rest": [1310, 1318, 1325, 1333, 1340, 1349, 1358, 1370, 1385]}
@@ -61,6 +61,17 @@ TREE = [
 ]
 for *_, _groups in TREE:
     _groups.sort(key=lambda g: -len(g[0]))  # biggest share first; equal shares stay in rank order
+# The existing method on the same 13 runs: the median, your 7th best, so a change is one whole gap.
+# Landing: label, how many old runs are faster, leaving groups as above. Beat = faster than the 7th.
+EXISTING = [
+    ("Faster than your 6th", range(0, 6), [(tuple(range(7, 14)), "H", [("7th", "6th")]), (tuple(range(1, 7)), "S", [])]),
+    ("Between 6th and 7th", [6], [(tuple(range(7, 14)), "H", [("7th", "new")]), (tuple(range(1, 7)), "S", [])]),
+    ("Between 7th and 8th", [7], [(tuple(range(8, 14)), "S", []), (tuple(range(1, 8)), "E", [("new", "7th")])]),
+    ("Slower than your 8th", range(8, 14), [(tuple(range(8, 14)), "S", []), (tuple(range(1, 8)), "E", [("8th", "7th")])]),
+]
+# Rows of the side-by-side breakdown: fine enough that each method has one set of formulas per row.
+LANDINGS = [(label, ps) for label, ps, *_ in TREE[:5]] + [
+    ("Between 5th and 6th", [5]), ("Between 6th and 7th", [6]), ("Between 7th and 8th", [7]), ("Slower than your 8th", range(8, 14))]
 WORD = {"H": "Harder", "S": "Same", "E": "Easier"}
 
 
@@ -81,6 +92,12 @@ def example(pos):
     return [EX["1st"], EX["2nd"], THIRD[pos], EX["4th"], *EX["rest"]]
 
 
+def existing(p, k):
+    """The existing method's branch: landing label, runs leaving, direction, gaps."""
+    (hit,) = [(label, *g) for label, ps, gs in EXISTING if p in ps for g in gs if k in g[0]]
+    return hit
+
+
 def mmss(s):
     half = ".5" if s % 1 else ""
     return f"{int(s) // 60}:{int(s) % 60:02d}{half}"
@@ -92,7 +109,7 @@ def secs(s):
 
 def check(rounds=400):
     """Simulate every scenario; each must fall in exactly one branch, with that branch's change."""
-    rng, seen, old = random.Random(1), defaultdict(set), defaultdict(set)
+    rng, seen = random.Random(1), defaultdict(set)
     while rounds or len({k[0] for k in seen}) < 2:
         t = sorted(rng.sample(range(2, 200000, 2), 13))
         T = target(t)
@@ -115,9 +132,11 @@ def check(rounds=400):
                     assert abs(real - change(dirn, gaps, named(t, x))) < 1e-6, (hit, real)
                     assert dirn == ("H" if real < -1e-9 else "E" if real > 1e-9 else "S")
                     seen[pos, p, beat, k].add(hit[0])
-                    mid = sorted(t[:k - 1] + t[k:] + [x])[6] - t[6]  # the existing method: the median, 7th of 13
-                    old[pos, p, beat, k].add("H" if mid < 0 else "E" if mid > 0 else "S")
-    assert all(len(m) == 390 and all(len(v) == 1 for v in m.values()) for m in (seen, old))  # one outcome each
+                    _, _, dirn, gaps = existing(p, k)
+                    real = sorted(t[:k - 1] + t[k:] + [x])[6] - t[6]
+                    assert abs(real - 2 * change(dirn, gaps, named(t, x))) < 1e-6, (p, k, real)
+                    assert dirn == ("H" if real < 0 else "E" if real > 0 else "S") and (x < t[6]) == (p <= 6)
+    assert len(seen) == 390 and all(len(v) == 1 for v in seen.values())
     # The worked example must sit where its branch says, for every run leaving in the group.
     for label, ps, vs, gs in TREE:
         for where, _, beat, pos, x in vs:
@@ -127,7 +146,7 @@ def check(rounds=400):
             for ranks, dirn, gaps, _ in gs:
                 for k in ranks:
                     assert target(t[:k - 1] + t[k:] + [x]) - target(t) == change(dirn, gaps, named(t, x))
-    return Counter(next(iter(v)) for v in seen.values()), Counter(next(iter(v)) for v in old.values())
+    return {key: next(iter(v)) for key, v in seen.items()}
 
 
 def count(n, parent):
@@ -136,10 +155,9 @@ def count(n, parent):
 
 
 def leaves_label(r):
-    n = ["Best", "2nd", "3rd", "4th", "5th"]
-    if len(r) == 1:
-        return f"{n[r[0] - 1]} leaves"
-    return f"{n[r[0] - 1]} or {n[r[1] - 1]} leaves" if len(r) == 2 else f"Any of {n[r[0] - 1]} to 13th leaves"
+    a, b = (NAMES[k - 1] if k <= len(NAMES) else f"{k}th" for k in (r[0], r[-1]))
+    txt = a if len(r) == 1 else f"{a} or {b}" if len(r) == 2 else f"any of {a} to {b}"
+    return txt[0].upper() + txt[1:] + " leaves"
 
 
 def halved(gaps, v):
@@ -148,68 +166,65 @@ def halved(gaps, v):
     return (f"[{s}]" if len(gaps) > 1 else s) + " ÷ 2"
 
 
-def bar_cells(tot):
-    """The stacked bar and its three percentages."""
-    al = sum(tot.values())
-    bar = "".join(f'<span class="{o}" style="width:{100 * tot[o] / al}%"></span>' for o in "HSE" if tot[o])
-    nums = " · ".join(f'<span class="{o}">{round(100 * tot[o] / al, 1):g}% {WORD[o].lower()}</span>' for o in "HSE")
-    return f'<div class="stack" aria-hidden="true">{bar}</div><div class="snum">{nums}</div>'
-
-
-def bars(n, existing):
-    """The proposal's stacked bars on this page's 390 scenarios: this method against the
-    existing one over all of them, then a row per landing place that opens to its formulas."""
+def bars(seen):
+    """Existing and new method side by side on the 390 scenarios: one row for all of them, then
+    rows by where the new run lands, and by whether it beat each method's own target."""
     words = dict({k: k for k in NAMES}, new="new run")
-    beat = lambda i, j: TREE[i][2][j][2]
+    scen = []  # per scenario: landing, then per method (landing label, leaving, direction, formula, beat, target position)
+    for (_, p, _, k), (i, j, g) in seen.items():
+        ranks, dirn, gaps, _ = TREE[i][3][g]
+        label, r0, d0, g0 = existing(p, k)
+        now = next((words[a] for a in (g0[0] if g0 else ()) if a != "7th"), "")  # the run that takes over as the median
+        scen.append((p, {
+            "new": (TREE[i][0], leaves_label(ranks), dirn, "By " + halved(gaps, words) if gaps else "No change", TREE[i][2][j][2], (i, j)),
+            "old": (label, leaves_label(r0), d0, f"{now[0].upper() + now[1:]} is now the target" if g0 else "No change", p <= 6, None)}))
+    # On 13 runs the existing target is itself a run, so these two never happen; the page says so.
+    assert not any((m["old"][4], m["old"][2]) in ((True, "E"), (False, "H")) for _, m in scen)
 
-    def formulas(keep, al, split):
-        """Table rows, one per formula, for the scenarios kept. With split (a landing place both
-        beat and missed), each formula is followed by its scenarios, grouped by the target's position."""
-        forms, parts = defaultdict(lambda: [0, {}]), defaultdict(list)
-        for (i, j, g), c in n.items():
-            if keep(i, j):
-                ranks, dirn, gaps, _ = TREE[i][3][g]
-                key = dirn, halved(gaps, words) if gaps else ""
-                f = forms[key]
-                f[0] += c
-                parts[key].append((j, c))
-                f[1][i] = leaves_label(ranks)
-        one = len({i for _, when in forms.values() for i in when}) == 1  # a single landing place: no need to name it again
+    def bar(ss, note):
+        tot, al = Counter(x[2] for x in ss), len(ss)
+        spans = "".join(f'<span class="{o}" style="width:{100 * tot[o] / al}%"></span>' for o in "HSE" if tot[o])
+        nums = " · ".join(f'<span class="{o}">{round(100 * tot[o] / al, 1):g}% {WORD[o].lower()}</span>' for o in "HSE")
+        return f'<div class="stack" aria-hidden="true">{spans}</div><div class="snum">{nums}</div><small>{note}</small>'
+
+    def formulas(ss, where):
+        """One block per formula. where: name the landing places too (rows that cover several)."""
+        forms = defaultdict(list)
+        for x in ss:
+            forms[x[2], x[3]].append(x)
         out = []
-        for (dirn, form), (c, when) in sorted(forms.items(), key=lambda kv: ("HSE".index(kv[0][0]), -kv[1][0])):
-            txt = "<br>".join(who if one else f"{TREE[i][0]}: {who[0].lower() + who[1:]}" for i, who in sorted(when.items()))
-            out.append(f'<tr><td><b class="pill {dirn}">{WORD[dirn]}</b></td><td class="f">{"By " + form if form else "No change"}</td>'
-                       f'<td>{txt}</td><td class="num">{count(c, al)}</td></tr>')
-            if split is not None:
-                for j, c2 in sorted(parts[dirn, form]):  # TREE lists beat first
-                    _, how, won, *_ = TREE[split][2][j]
-                    out.append(f'<tr class="part {"beat" if won else "miss"}"><td colspan="2"></td><td><b>{"Beat" if won else "Missed"} the target</b>'
-                               f'<span>{how}</span></td><td class="num">{count(c2, al)}</td></tr>')
+        for (dirn, form), xs in sorted(forms.items(), key=lambda kv: ("HSE".index(kv[0][0]), -len(kv[1]))):
+            whens = dict.fromkeys((x[0], x[1]) for x in xs)
+            txt = "<br>".join(f"{a}: {b[0].lower() + b[1:]}" if where else b for a, b in whens)
+            parts = Counter(x[5] for x in xs)
+            sub = "".join(f'<div class="part {"beat" if TREE[i][2][j][2] else "miss"}"><div><b>{"Beat" if TREE[i][2][j][2] else "Missed"} the target</b>'
+                          f'<span>{TREE[i][2][j][1]}</span></div><div class="num">{count(c, len(ss))}</div></div>'
+                          for (i, j), c in sorted(parts.items())) if len(parts) > 1 and not where else ""
+            out.append(f'<div class="form"><b class="pill {dirn}">{WORD[dirn]}</b><div><b>{form}</b><span>{txt}</span></div>'
+                       f'<div class="num">{count(len(xs), len(ss))}</div></div>{sub}')
         return "".join(out)
 
-    def row(label, keep, note="", cls="", split=None):
-        tot = Counter()
-        for (i, j, g), c in n.items():
-            if keep(i, j):
-                tot[TREE[i][3][g][1]] += c
-        al = sum(tot.values())
-        return (f'<details class="srow {cls}"><summary><div><b>{label}</b><small>{al} scenarios{note}</small></div>{bar_cells(tot)}</summary>'
-                f'<div class="scroll"><table class="forms"><thead><tr><th scope="col">Target</th><th scope="col">Formula</th>'
-                f'<th scope="col">When</th><th scope="col" class="num">Share of the row</th></tr></thead><tbody>{formulas(keep, al, split)}</tbody></table></div></details>')
+    def row(label, small, keep, where=False, cls="", opens=True):
+        sides = {m: [x[m] for p, x in scen if keep(p, x[m])] for m in ("old", "new")}
+        cells, bodies = "", ""
+        for m, name in (("old", "Existing method"), ("new", "New method")):
+            ss = sides[m]
+            won = sum(x[4] for x in ss)
+            note = (f"{len(ss)} scenarios" if where else "" if not opens else "All beat the target" if won == len(ss) else
+                    "All missed the target" if not won else f"{won} beat the target, {len(ss) - won} missed")
+            cells += f'<div class="side"><span class="who">{name}</span>{bar(ss, note)}</div>'
+            bodies += f'<div class="side"><span class="who">{name}</span>{formulas(ss, where)}</div>'
+        head = f'<div class="lab"><b>{label}</b><small>{small}</small></div>{cells}'
+        return (f'<details class="srow {cls}"><summary>{head}</summary><div class="pair">{bodies}</div></details>' if opens else
+                f'<div class="srow flat">{head}</div>')
 
-    new = Counter()
-    for (i, _, g), c in n.items():
-        new[TREE[i][3][g][1]] += c
-    rows = [f'<div class="srow flat"><div><b>{label}</b><small>{how}</small></div>{bar_cells(tot)}</div>' for label, how, tot in (
-        ("All scenarios, this method", "midpoint of your 2nd and 4th best", new),
-        ("All scenarios, existing method", "median, your 7th best of 13", existing))]
-    for a, (label, _, vs, _) in enumerate(TREE):
-        b, m = (sum(c for (i, j, _), c in n.items() if i == a and beat(i, j) == w) for w in (True, False))
-        note = f": {b} beat the target, {m} missed" if b and m else ", all beat the target" if b else ", all missed the target"
-        rows.append(row(label, lambda i, j: i == a, note, "" if a else "div", a if b and m else None))
-    rows.append(row("Beat the target", beat, "", "div"))
-    rows.append(row("Missed the target", lambda i, j: not beat(i, j)))
-    return "".join(rows)
+    rows = [row("All scenarios", "390 scenarios", lambda p, x: True, opens=False)]
+    for a, (label, ps) in enumerate(LANDINGS):
+        rows.append(row(label, f"{sum(p in ps for p, _ in scen)} scenarios", lambda p, x: p in ps, cls="" if a else "div"))
+    rows.append(row("Beat the target", "each method's own target", lambda p, x: x[4], True, "div"))
+    rows.append(row("Missed the target", "each method's own target", lambda p, x: not x[4], True))
+    return ('<div class="srow flat heads"><div></div><div><b>Existing method</b><small>Median, your 7th best of 13</small></div>'
+            '<div><b>New method</b><small>Midpoint of your 2nd and 4th best</small></div></div>' + "".join(rows))
 
 
 def leaf(group, variant, n, parent):
@@ -228,7 +243,8 @@ def leaf(group, variant, n, parent):
             f'<div class="n res {dirn}"><p><b class="pill">{WORD[dirn]}</b>{tag}</p><p>{why}</p>{sums}</div></li></ul></li>')
 
 
-def build(n, existing):
+def build(seen):
+    n = Counter(seen.values())
     tot = Counter()
     rows = []
     for i, (label, ps, vs, gs) in enumerate(TREE):
@@ -250,7 +266,7 @@ def build(n, existing):
         f'<tr><th scope="row">{name}</th>' + "".join(f"<td>{tot[b, o]}</td>" for o in "HSE") + f"<td>{sum(tot[b, o] for o in 'HSE')}</td></tr>"
         for b, name in ((True, "Beat the target"), (False, "Missed the target")))
     body += '<tr class="sum"><th scope="row">All</th>' + "".join(f"<td>{tot[True, o] + tot[False, o]}</td>" for o in "HSE") + "<td>390</td></tr>"
-    return (PAGE.replace("__ROWS__", "".join(rows)).replace("__TOT__", body).replace("__LINES__", lines()).replace("__BARS__", bars(n, existing))
+    return (PAGE.replace("__ROWS__", "".join(rows)).replace("__TOT__", body).replace("__LINES__", lines()).replace("__BARS__", bars(seen))
             .replace("__ODD_E__", str(tot[True, "E"])).replace("__ODD_H__", str(tot[False, "H"])))
 
 
@@ -261,10 +277,10 @@ def lines():
     for pos, text in (("A", "Target between 2nd and 3rd"), ("B", "Target between 3rd and 4th")):
         t = example(pos)
         dots = "".join(f'<circle cx="{px(s)}" cy="48" r="6"/><text x="{px(s)}" y="76">{nm}</text><text class="m" x="{px(s)}" y="94">{mmss(s)}</text>'
-                       for nm, s in zip(NAMES, t))
+                       for nm, s in zip(NAMES[:5], t))
         T = px(target(t))
         out.append(f'<figure><figcaption>{text}</figcaption><div class="scroll"><svg viewBox="0 0 630 100" role="img" aria-label="{text}: '
-                   f'{", ".join(f"{nm} {mmss(s)}" for nm, s in zip(NAMES, t))}, target {mmss(target(t))}">'
+                   f'{", ".join(f"{nm} {mmss(s)}" for nm, s in zip(NAMES[:5], t))}, target {mmss(target(t))}">'
                    f'<line x1="20" x2="610" y1="48" y2="48"/>{dots}<path d="M{T} 28V66"/><text class="t" x="{T}" y="20">target {mmss(target(t))}</text></svg></div></figure>')
     return "".join(out)
 
@@ -282,18 +298,20 @@ main{max-width:1400px;margin:0 auto;padding:32px max(2vw,16px) 64px}
 h1,h2{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0 0 .4em}h1{font-size:clamp(34px,5vw,48px)}h2{font-size:28px;margin-top:1.4em}
 main>p,main>ul:not(.tree){max-width:74ch}main>ul:not(.tree){padding-left:1.2em}
 table{border-collapse:collapse;margin:16px 0}th,td{padding:6px 16px 6px 0;text-align:right;border-bottom:1px solid var(--line)}th:first-child{text-align:left}.sum>*{font-weight:600;border-bottom:0}
-.srows{max-width:1100px;border-bottom:1px solid var(--line)}.srow{border-top:1px solid var(--line)}.srow.div{border-top:3px solid var(--line)}
-.srow summary,.flat{display:grid;grid-template-columns:1.2em 17em minmax(0,1fr) 17.5em;gap:4px 14px;align-items:center;min-height:56px;padding:8px 0}.flat::before{content:""}
-.srow summary{cursor:pointer;list-style:none}
-.srow summary::-webkit-details-marker{display:none}.srow summary::before{content:"+";font:600 22px/1 Barlow,sans-serif;text-align:center}.srow[open] summary::before{content:"−"}
-.srow summary:hover{background:var(--soft)}.srow summary:focus-visible{outline:3px solid var(--E);outline-offset:2px}
-.srow small{display:block;color:var(--muted);font-size:14px}.stack{display:flex;height:20px;border-radius:3px;overflow:hidden}
-.stack .H{background:var(--H)}.stack .S{background:var(--S)}.stack .E{background:var(--E)}.snum{font-size:15px;font-weight:600}.snum .H{color:var(--H)}.snum .S{color:var(--S)}.snum .E{color:var(--E)}
-.srow .scroll{padding:0 0 14px calc(1.2em + 14px)}.forms{margin:0;width:100%;table-layout:fixed}.forms thead th:nth-child(1){width:6em}.forms thead th:nth-child(2){width:19em}.forms thead th:nth-child(4){width:11em}.forms th,.forms td{text-align:left;vertical-align:top;font-size:15px;padding:7px 16px 7px 0}.forms .num{text-align:right;white-space:nowrap;padding-right:0}.forms .f{font-weight:600}.forms tr:has(+.part) td,.forms .part:has(+.part) td{border-bottom:0}.forms .part td{font-size:14px;padding-top:2px}.forms .part td:nth-child(2){padding-left:10px;border-left:3px solid var(--ink)}.forms .part.miss td:nth-child(2){border-left:3px dashed var(--muted)}.part b{font-weight:600}.part span{display:block;color:var(--muted)}
+.srows{border-bottom:1px solid var(--line)}.srow{border-top:1px solid var(--line)}.srow.div{border-top:3px solid var(--line)}
+.srow summary,.flat{display:grid;grid-template-columns:1.2em 11.5em minmax(0,1fr) minmax(0,1fr);gap:4px 28px;align-items:center;padding:10px 0}.flat::before{content:""}
+.srow summary{cursor:pointer;list-style:none}.srow summary::-webkit-details-marker{display:none}.srow summary::before{content:"+";font:600 22px/1 Barlow,sans-serif;text-align:center}.srow[open] summary::before{content:"−"}
+.srow summary:hover{background:var(--soft)}.srow summary:focus-visible{outline:3px solid var(--E);outline-offset:2px}.srow .lab{margin-left:-14px}
+.srow small{display:block;color:var(--muted);font-size:14px}.heads{border-top:0;align-items:end}.heads b{font-size:18px}
+.stack{display:flex;height:18px;border-radius:3px;overflow:hidden;margin-bottom:3px}.stack .H{background:var(--H)}.stack .S{background:var(--S)}.stack .E{background:var(--E)}
+.snum{font-size:15px;font-weight:600}.snum .H{color:var(--H)}.snum .S{color:var(--S)}.snum .E{color:var(--E)}
+.pair{display:grid;grid-template-columns:1.2em 11.5em minmax(0,1fr) minmax(0,1fr);gap:28px;padding:0 0 18px}.pair::before{content:"";grid-column:span 2}.who{display:none}
+.form{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:2px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.form .pill{justify-self:start}
+.form span,.part span{display:block;color:var(--muted);font-size:14px}.form .num,.part .num{font-size:14px;white-space:nowrap;text-align:right}
+.part{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-left:calc(4.6em + 4px);padding:2px 0 8px 10px;border-left:3px solid var(--ink);font-size:14px}.part.miss{border-left:3px dashed var(--muted)}.part b{font-weight:600}
 .pill.H{--o:var(--H)}.pill.S{--o:var(--S)}.pill.E{--o:var(--E)}
-@media(max-width:760px){.srow summary,.flat{grid-template-columns:1.2em minmax(0,1fr)}.srow summary>div,.flat>div{grid-column:2}.srow .scroll{padding-left:0}
- .forms,.forms tbody,.forms tr,.forms td{display:block}.forms thead{display:none}.forms tr{padding:8px 0;border-top:1px solid var(--line)}.forms td,.forms .num{border:0;padding:2px 0;text-align:left}
- .forms .part{border:0;padding:4px 0}.forms .part td:first-child{display:none}.forms .part .num{padding-left:13px}}
+@media(max-width:900px){.srow summary,.flat{grid-template-columns:1.2em minmax(0,1fr);gap:8px 14px}.srow summary>div,.flat>div{grid-column:2}.srow .lab{margin:0}.heads{display:none}
+ .pair{grid-template-columns:minmax(0,1fr)}.pair::before{display:none}.who{display:block;font-weight:600;font-size:14px;margin-bottom:3px}.form{padding:8px 0}}
 .lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px 32px}figure{margin:0;min-width:0}figcaption{font-weight:600}
 .scroll{overflow-x:auto}svg{display:block;width:100%;min-width:460px}svg text{font:600 15px Barlow,sans-serif;fill:var(--ink);text-anchor:middle}svg .m{font-weight:400;fill:var(--muted)}
 svg line{stroke:var(--line);stroke-width:2}svg circle{fill:var(--ink)}svg path{stroke:var(--E);stroke-width:3}svg .t{fill:var(--E)}
@@ -329,23 +347,24 @@ svg line{stroke:var(--line);stroke-width:2}svg circle{fill:var(--ink)}svg path{s
 <li>Whether the target sits before or after your 3rd best never alters the change. It only decides whether the new run beat the target.</li>
 <li>In __ODD_E__ scenarios you beat the target and it still gets easier, because one of your two best runs left. In __ODD_H__ you miss it and it still gets harder, because your 4th best or a slower run left.</li>
 </ul>
-<table><thead><tr><th scope="col">Scenarios</th><th scope="col">Harder</th><th scope="col">Same</th><th scope="col">Easier</th><th scope="col">All</th></tr></thead><tbody>__TOT__</tbody></table>
+<table><thead><tr><th scope="col">New method, scenarios</th><th scope="col">Harder</th><th scope="col">Same</th><th scope="col">Easier</th><th scope="col">All</th></tr></thead><tbody>__TOT__</tbody></table>
 <p>These are counts of scenarios, not how often each one happens.</p>
 <h2>Harder, same or easier, by where the new run lands</h2>
-<p>Each bar splits a row's scenarios into harder, same and easier. <b>Tap a landing place to see the possible formulas.</b> Places in a formula, such as "2nd", are your times before the new run.</p>
-<p>The first two rows compare the methods on the same 390 scenarios. In practice the existing method uses every run in the last 91 days, often not 13, so its real figures differ.</p>
+<p>Each bar splits the scenarios into harder, same and easier, for both methods on the same 13 runs. <b>Tap a row to see the possible formulas side by side.</b> Places in a formula, such as "2nd", are your times before the new run.</p>
+<p>On 13 runs, beating the existing target never makes it easier and missing it never makes it harder. Under the new method both can happen: see the last two rows.</p>
+<p>In practice the existing method uses every run in the last 91 days, often not 13, so its real figures differ.</p>
 <div class="srows">__BARS__</div>
 <h2>The example times</h2>
 <p>Made-up times, the five fastest of 13. Only the 3rd best differs between the two lines. Where a branch covers both target positions, its example uses the first line.</p>
 <div class="lines">__LINES__</div>
-<h2>The tree</h2>
+<h2>The tree, new method</h2>
 <p>Read left to right, or top to bottom on a narrow screen: where the new run lands, whether that beat the target, which run leaves, then what happens to the target. Places such as "2nd" always mean your ranking before the new run, unless the text says a run becomes or moves up to that place. Each percentage is the branch's share of the branch before it.</p>
 <ul class="tree"><li><div class="n root"><b>New run lands…</b><span class="c">390 scenarios</span></div><ul>__ROWS__</ul></li></ul>
 </main></body></html>
 """
 
 if __name__ == "__main__":
-    counts, existing = check()
+    seen = check()
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(build(counts, existing), encoding="utf-8")
-    print(f"{sum(counts.values())} scenarios in {len(counts)} branches, all checked -> {OUT}")
+    OUT.write_text(build(seen), encoding="utf-8")
+    print(f"{len(seen)} scenarios in {len(set(seen.values()))} branches, all checked -> {OUT}")
