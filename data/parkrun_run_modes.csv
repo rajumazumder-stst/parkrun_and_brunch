@@ -330,6 +330,7 @@ athlete_id,run_date,event_id,is_buggy,source,confidence,reason,set_at
 5672,2026-11-21,2690,false,rule,,Raju has never used a buggy,2026-11-21 21:44:14.341485+00
 5672,2026-11-28,620,false,rule,,Raju has never used a buggy,2026-11-28 21:33:08.171206+00
 5672,2026-12-05,75,false,rule,,Raju has never used a buggy,2026-12-05 20:18:30.471145+00
+5672,2026-12-12,406,false,rule,,Raju has never used a buggy,2026-12-12 14:30:18.923704+00
 3087156,2017-01-14,620,false,user,,confirmed by the athlete: no buggy in this era,2026-09-02 18:29:09.827493+01
 3087156,2017-02-18,674,false,user,,confirmed by the athlete: no buggy in this era,2026-09-02 18:29:09.827493+01
 3087156,2017-02-25,620,false,user,,confirmed by the athlete: no buggy in this era,2026-09-02 18:29:09.827493+01
@@ -693,6 +694,7 @@ athlete_id,run_date,event_id,is_buggy,source,confidence,reason,set_at
 3087156,2026-11-21,931,false,model,0.6760745150170288,"model p=0.324 on 4 features, 360 training runs, half-life None",2026-11-21 21:44:18.308456+00
 3087156,2026-11-28,620,false,user,,corrected by hand,2026-11-28 21:36:42.301676+00
 3087156,2026-12-05,1452,true,model,0.9755177194155069,"model p=0.976 on 4 features, 362 training runs, half-life None",2026-12-05 20:18:34.297209+00
+3087156,2026-12-12,450,false,model,0.6985371353460973,"model p=0.301 on 4 features, 363 training runs, half-life None",2026-12-12 14:30:20.96773+00
 5462426,2019-07-06,2165,false,user,,confirmed by the athlete: no buggy in this era,2026-09-02 18:29:09.827493+01
 5462426,2019-11-09,1211,false,user,,confirmed by the athlete: no buggy in this era,2026-09-02 18:29:09.827493+01
 5462426,2020-01-18,674,false,user,,confirmed by the athlete: no buggy in this era,2026-09-02 18:29:09.827493+01
@@ -882,3 +884,4 @@ athlete_id,run_date,event_id,is_buggy,source,confidence,reason,set_at
 5462426,2026-11-21,2690,false,model,0.9975938118469673,"model p=0.002 on 4 features, 186 training runs, half-life 36",2026-11-21 21:45:41.675639+00
 5462426,2026-11-28,352,false,model,0.8404299493635399,"model p=0.160 on 4 features, 187 training runs, half-life 36",2026-11-28 21:34:48.647609+00
 5462426,2026-12-05,3163,true,model,0.9208083704451373,"model p=0.921 on 4 features, 188 training runs, half-life 36",2026-12-05 20:20:00.394824+00
+5462426,2026-12-12,406,true,model,0.5769149442206774,"model p=0.577 on 4 features, 189 training runs, half-life 36",2026-12-12 14:31:04.864887+00
