@@ -145,7 +145,7 @@ def history(runs: pd.DataFrame, series: dict) -> pd.DataFrame:
                     reason = "no target before"
                     last = first - 1
                     why = (f"First {kind} run, so there was no target to beat." if last < 0 else
-                           f"The previous {kind} run was on {b._day(dates[last])}, {int((day - dates[last]).astype(int))} days earlier. "
+                           f"The previous {kind} run was on {b._day(dates[last])}, {int((day - dates[last]).astype(int)):,} days earlier. "
                            f"That is outside the {days}-day look-back, so there was no target to beat.")
                 elif same_day:
                     reason = "two in a day"

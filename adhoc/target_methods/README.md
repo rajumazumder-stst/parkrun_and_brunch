@@ -157,13 +157,22 @@ never makes the target easier. It also copies `scenario_tree.html` to `output/`:
 the same scenarios as a tree, with counts and shares at every branch.
 
 `build_target_tree.py` writes `output/target_tree.html` (gitignored), a separate
-page for Raju's review that the proposal does not link to: M5 only, 13 runs with
-no two times equal, 390 scenarios merged into 30 branches, each with the reason,
-the formula and a worked example. Above the tree, the proposal's stacked bars
-are redrawn on those 390 scenarios with the existing median beside the new
-method: one row for all of them, then a row per landing place that opens to both
-methods' formulas. Below the bars, the existing median has its own tree in the
-same layout (8 branches), above the new method's. It simulates every scenario under both before it writes.
+page for Raju's review that the proposal does not link to. It starts from
+whether a run beat the target, then shows whether the next target gets harder,
+stays or gets easier under M0 and M5, for 1 to 13 runs, and sorts every real run
+into those groups. The arithmetic and its checks are in `target_changes.py`
+(`python adhoc/target_methods/scripts/target_changes.py` runs them and prints
+the real counts):
+- **Next target** is the target a week after the run, supposing no other run in
+  between, whatever was really run afterwards.
+- **M0's groups** are places moved in the ranking (one, half, or the new run
+  becoming the target). **M5's** say whether the 2nd and 4th best each got
+  faster or slower, in three tiers by average size.
+- **Shares** weigh every landing place and every run leaving equally. The earlier
+  390-scenario count did not, which made harder look likelier than easier.
+- **Runs that fit no group** (first runs, returns after a long break, two
+  parkruns in a day, some weeks when two runs expire together) each carry a
+  sentence saying why.
 
 Simulated figures are read from every `results/fairness*.json` and shown as
 ranges over the seeds: run `fairness.py <seed> results/fairness_seedN.json`
