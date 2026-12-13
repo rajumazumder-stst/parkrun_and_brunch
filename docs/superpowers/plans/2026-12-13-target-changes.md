@@ -18,7 +18,7 @@ All paths are relative to `adhoc/target_methods/`.
 
 ## Three choices made for you (say if any is wrong)
 
-1. **"Next target" means the target for that runner's next run in the same mode.** Exactly one run joins between the two, except on a day with two parkruns. For the latest run it is the target for the following Saturday. The alternative, the target a week later, would hide runs that expire during a break.
+1. **"Next target" means the target for that runner's next run in the same mode, supposing it takes place in a week's time** (Raju, 13 Dec 2026). It uses the runs up to and including the day in question, whatever was really run afterwards, so exactly one run joins, except on a day with two parkruns.
 2. **A run exactly equal to the target counts as missed**, as the current page and the proposal do. This affects 5 runs under the existing method and 3 under the new one. They are flagged.
 3. **The current tree page is replaced, not added to.** Its 390-scenario count makes "harder" look more likely than "easier", which is wrong. The new count gives each place the new run can land, and each run that can leave, equal weight. Where a target sits inside a gap, half the gap counts as beating it and half as missing it.
 
@@ -113,18 +113,17 @@ With 1 or 2 runs the two methods give the same target from the same runs.
 
 ## Real histories: what to expect
 
-Measured on 13 Dec 2026, on 886 runs: George 328 regular and 36 🛒, Raju 332, Duncan 177 and 13 🛒. The methods look back different lengths (91 days, or the latest 13 runs in 182 days), so the same run can be an exception in one and not in the other.
+Measured on 13 Dec 2026, on 886 runs: George 328 regular and 36 🛒, Raju 332, Duncan 177 and 13 🛒. The methods look back different lengths (91 days, or the latest 13 runs in 182 days), so the same run can be an exception in one and not in the other. Because the next target is always a week on, long breaks between runs do not show up as several runs leaving at once.
 
 | | Existing | New | Could it belong to a group? |
 |---|---|---|---|
-| **In a group** | 735 | 848 | Yes |
-| **Two or more runs leave at once**, after a gap between runs | 120 | 22 | **Sometimes.** Yes if the net effect matches a group: 73 existing, 20 new. No if it does not, such as two places at once, or beating the target and having both times get slower: 47 existing, 2 new |
-| **Equal times**: the target passes to another run with the same time | 12 | 0 | **Yes by position, no by time.** It moved a place, but the target did not change as that group expects. The new method's groups go by the times, so equal times simply mean no change |
+| **In a group** | 842 | 873 | Yes |
+| **Two or more runs leave in the same week**, when an earlier week had two runs | 14 | 0 | **Sometimes.** Yes if the net effect matches a group: 11. No if it does not, such as 1.5 places at once: 3 |
+| **Equal times**: the target passes to another run with the same time | 15 | 0 | **Yes by position, no by time.** It moved a place, but the target did not change as that group expects. The new method's groups go by the times, so equal times simply mean no change |
 | **No target before**: first run in that mode, or first after a long break | 11 | 9 | **No.** There was nothing to beat. A head-to-head would borrow the other mode's target |
-| **No target after**: the next run came after everything had expired | 4 | 3 | **No.** There is no next target |
 | **Two parkruns in one day** | 4 | 4 | **No.** The first changes nothing that day, and both then join together |
 
-Each run gets one label per method: *in a group*, *exception, fits [group]* or *exception, fits none*, with the reason. The checks are applied in this order: no target before, no target after, two in a day, two or more leaving, equal times.
+Each run gets one label per method: *in a group*, *exception, fits [group]* or *exception, fits none*, with the reason. The checks are applied in this order: no target before, two in a day, two or more leaving, equal times.
 
 Every run that fits no group also gets its own sentence saying why, in a separate section: the dates, what expired, and which limit it breaks (added 13 Dec 2026 at Raju's request).
 
@@ -148,8 +147,8 @@ The page shows, per method, a table of groups by the five runner-modes, with cou
 
 - Two runs with equal times at the edge of the target: the label must say the target did not move, not "harder".
 - Two parkruns on one day: both runs listed once each, neither counted in a group.
-- A break longer than the look-back: "no target before" or "no target after", never a crash or a zero target.
-- The latest run in each mode, which has no next run: uses the following Saturday.
+- A break longer than the look-back: "no target before" for the first run back, never a crash or a zero target.
+- A second run within the same week, such as Christmas Day then Saturday: it must not count towards the first run's next target.
 - 1 to 3 runs under the new method: uses the fallback runs, and no label mentions a 4th best that does not exist.
 
 ### Task 1: The arithmetic and the list of groups
@@ -208,7 +207,7 @@ assert not any({"faster", "slower"} <= set(g[2:]) for g in catalogue("M5"))   # 
 **Interfaces:**
 - Consumes: Task 1, and `window_runs`, `load`, `resolve_db`, `FACETS` from `build_report`.
 - Produces: `history(runs: pd.DataFrame, series: dict) -> pd.DataFrame`, one row per run and method, with columns `athlete_name, mode, run_date, short_name, time_seconds, method, n_before, n_after, n_out, target_before, target_after, equals_target, group, places, status, reason, why`. `why` is a full sentence for every row with `status == "none"`, else `""`.
-- `status` is `"in"`, `"fits"` or `"none"`. `group` is `None` when `status` is `"none"`. `reason` is `""` or one of `"no target before"`, `"no target after"`, `"two in a day"`, `"two or more left"`, `"equal times"`.
+- `status` is `"in"`, `"fits"` or `"none"`. `group` is `None` when `status` is `"none"`. `reason` is `""` or one of `"no target before"`, `"two in a day"`, `"two or more left"`, `"equal times"`.
 
 Under M5, groups go by the times, so `"equal times"` never applies.
 
@@ -216,13 +215,13 @@ Windows are compared by position in the series, not by time, so equal times stay
 
 - [ ] **Step 1: Extend `self_check()`** with a made-up runner, weekly Saturdays from 3 Jan 2026 unless stated, checking `status` and `reason`:
   - the first run: `("none", "no target before")` under both methods;
-  - two weekly runs, then one 200 days later: the second is `("none", "no target after")`, the third `("none", "no target before")`;
+  - two weekly runs, then one 200 days later: the second is `"in"`, the third `("none", "no target before")`;
   - two runs on one date, after five weekly ones: both `("none", "two in a day")`;
-  - 10 weekly runs, then the next run 8 weeks later: the run before the gap has `n_out >= 2` and reason `"two or more left"` under M0;
-  - the final run has a `target_after` equal to `RULES[method]` on the following Saturday;
+  - runs on days 0, 3, 14, 21 and 91: the last has `n_out == 2` and reason `"two or more left"` under M0; a run two days after another does not count in the first one's `n_after`;
+  - the final run has a `target_after` equal to `RULES[method]` a week later;
   - every run appears exactly once per method.
 - [ ] **Step 2: Run** `python scripts/target_changes.py`. Expected: fails on `history`.
-- [ ] **Step 3: Implement `history`.** After building it, assert for every row that `target_before` and `target_after` equal `RULES[method]` on those dates, and that rows per method equal `len(runs)`.
+- [ ] **Step 3: Implement `history`.** After building it, assert for every row that `target_before` and `target_after` equal `RULES[method]` on the day and a week on, the second from the runs up to and including that day, and that rows per method equal `len(runs)`.
 - [ ] **Step 4: Run it on the real database** and print status and reason counts per method. Expected: 886 rows per method if no new runs have arrived, with counts matching the table in Part A. Explain any difference before going on.
 - [ ] **Step 5: Commit** `adhoc(target_methods): real runs sorted into target change groups`.
 

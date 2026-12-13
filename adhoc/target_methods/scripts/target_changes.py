@@ -103,12 +103,11 @@ def _list(words) -> str:
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
-def _several_left(method: str, g: tuple, places: float, n: int, out: tuple, gap: int) -> str:
+def _several_left(method: str, g: tuple, places: float, n: int, out: tuple) -> str:
     """Why a change with two or more runs leaving matches no one-run group."""
     beat, direction = g[:2]
     verb, turn = ("beat" if beat else "missed"), {"H": "harder", "E": "easier"}[direction]
-    text = f"By the next run, {gap} days later, " + (f"all {n} earlier runs had left. " if len(out) == n else
-                                                    f"{len(out)} of the {n} earlier runs had left: the {_list(map(b.ordinal, out))}. ")
+    text = f"{len(out)} of the {n} earlier runs left in the same week: the {_list(map(b.ordinal, out))}. "
     if method == "M5":
         return (text + f"The run {verb} the target, yet the 2nd and 4th best both got {'slower' if direction == 'E' else 'faster'}. "
                 f"With one run leaving, only {'the 2nd can get slower after a beat' if beat else 'the 4th can get faster after a miss'}.")
@@ -120,39 +119,34 @@ def _several_left(method: str, g: tuple, places: float, n: int, out: tuple, gap:
 
 
 def history(runs: pd.DataFrame, series: dict) -> pd.DataFrame:
-    """One row per run and method: the target it was judged against, the target for that runner's
-    next run in the same mode (the following Saturday after the latest one), and its group or why not."""
+    """One row per run and method: the target it was judged against, the next target, and its group or
+    why not. The next target supposes the runner's next run in the same mode is a week later, so it
+    uses the runs up to and including that day, whatever they really ran afterwards."""
     rows, known = [], {m: catalogue(m) for m in ("M0", "M5")}
     for (athlete, mode), own in runs.groupby(["athlete_id", "mode"]):      # rows in the order of `series`
         s, kind = series[athlete, mode], b.KIND[mode]
         dates, times, names = s["dates"], s["times"], own["short_name"].tolist()
         for method in known:
-            def window(day):
-                k, end = len(b.window_runs(method, s, day)[0]), int(np.searchsorted(dates, day))
-                return list(range(end - k, end))
-
             days = b.LATEST_DAYS if method in b.LATEST else b.TARGET_WINDOW_DAYS
             for i, day in enumerate(dates):
                 later = int(np.searchsorted(dates, day, "right"))
-                nxt = dates[later] if later < len(dates) else np.busday_offset(day + 1, 0, "forward", "Sat")
-                before, after = window(day), window(nxt)
-                gap, same_day = int((nxt - day).astype(int)), [j for j in range(len(dates)) if dates[j] == day and j != i]
+                first, week_on = int(np.searchsorted(dates, day)), day + np.timedelta64(7, "D")
+                so_far = {"dates": dates[:later], "times": times[:later]}
+                before = list(range(first - len(b.window_runs(method, s, day)[0]), first))
+                after = list(range(later - len(b.window_runs(method, so_far, week_on)[0]), later))
+                same_day = [j for j in range(first, later) if j != i]
                 old = sorted(before, key=lambda j: (times[j], j))
                 out = tuple(k for k, j in enumerate(old, 1) if j not in after)
-                t0, t1 = (b.target_of(method, times[w]) if w else np.nan for w in (before, after))
+                t0, t1 = (b.target_of(method, times[w]) if w else np.nan for w in (before, after))   # this run is always in `after`
                 assert (t0, len(before)) == b.RULES[method](s, day)[:2] or not before
-                assert (t1, len(after)) == b.RULES[method](s, nxt)[:2] or not after
+                assert (t1, len(after)) == b.RULES[method](so_far, week_on)[:2]
                 g, places, status, reason, why = None, np.nan, "none", "", ""
                 if not before:
                     reason = "no target before"
-                    last = int(np.searchsorted(dates, day)) - 1
+                    last = first - 1
                     why = (f"First {kind} run, so there was no target to beat." if last < 0 else
                            f"The previous {kind} run was on {b._day(dates[last])}, {int((day - dates[last]).astype(int))} days earlier. "
                            f"That is outside the {days}-day look-back, so there was no target to beat.")
-                elif not after:
-                    reason = "no target after"
-                    why = (f"The next {kind} run was on {b._day(nxt)}, {gap} days later. Every run in the {days}-day look-back, "
-                           "this one included, had expired by then, so there was no next target.")
                 elif same_day:
                     reason = "two in a day"
                     why = (f"One of two parkruns that day, with {_list(names[j] for j in same_day)}. A day's own runs don't count towards its target, "
@@ -168,7 +162,7 @@ def history(runs: pd.DataFrame, series: dict) -> pd.DataFrame:
                     status = "in" if not reason else "fits" if g in known[method] else "none"
                     assert g in known[method] or len(out) > 1, (method, g, day)
                     if status == "none":
-                        why, g = _several_left(method, g, places, len(old), out, gap), None
+                        why, g = _several_left(method, g, places, len(old), out), None
                 rows.append((own["athlete_name"].iloc[0], mode, pd.Timestamp(day), names[i], times[i], method, len(before), len(after), len(out),
                              t0, t1, bool(before) and times[i] == t0, g, places, status, reason, why))
     return pd.DataFrame(rows, columns=COLUMNS)
@@ -217,16 +211,18 @@ def self_check() -> None:
 
     tags = lambda h: list(zip(h["status"], h["reason"]))  # noqa: E731
     for m in ("M0", "M5"):
-        assert tags(made_up([0, 7, 207], m)) == [("none", "no target before"), ("none", "no target after"), ("none", "no target before")]
+        assert tags(made_up([0, 7, 207], m)) == [("none", "no target before"), ("in", ""), ("none", "no target before")]
         assert tags(made_up([0, 7, 14, 21, 28, 35, 35, 42], m))[5:7] == [("none", "two in a day")] * 2
         h = made_up([7 * i for i in range(15)], m)
         assert h["target_after"].iloc[-1] == b.RULES[m]({"dates": np.datetime64("2026-01-03") + 7 * np.arange(15),
                                                          "times": h["time_seconds"].to_numpy()}, np.datetime64("2026-04-18"))[0]
         assert (h["n_out"].iloc[-1], set(h["status"].iloc[1:])) == (1, {"in"})
         assert all(bool(w) == (s == "none") for w, s in zip(h["why"], h["status"]))
-    h = made_up([7 * i for i in range(10)] + [7 * 17], "M0")
-    assert h["n_out"].iloc[9] == 4 and h["reason"].iloc[9] == "two or more left"
-    h = made_up([0, 7, 14, 21, 92], "M0", [1300, 1310, 1310, 1320, 1300])              # 1300 expires, 1310 hands over to 1310
+        assert made_up([0, 7, 9], m)["n_after"].tolist() == [1, 2, 3]            # a run two days later is not in the week-on target
+        assert made_up([7 * i for i in range(10)] + [119], m)["n_out"].iloc[9] == 0   # the real gap afterwards does not matter
+    h = made_up([0, 3, 14, 21, 91], "M0")                                        # a midweek run: two expire in one week
+    assert h["n_out"].iloc[4] == 2 and h["reason"].iloc[4] == "two or more left"
+    h = made_up([0, 7, 14, 91], "M0", [1300, 1310, 1310, 1320])                  # 1300 expires, 1310 hands over to 1310
     assert tags(h)[3] == ("fits", "equal times") and h["group"].iloc[3] == (False, "E", 1)
 
 
