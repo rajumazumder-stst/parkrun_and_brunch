@@ -118,13 +118,15 @@ Measured on 13 Dec 2026, on 886 runs: George 328 regular and 36 🛒, Raju 332, 
 | | Existing | New | Could it belong to a group? |
 |---|---|---|---|
 | **In a group** | 735 | 848 | Yes |
-| **Two or more runs leave at once**, after a gap between runs | 120 | 22 | **Sometimes.** Yes if the net effect matches a group: 69 existing, 20 new. No if it does not, such as two places at once, or beating the target and having both times get slower: 51 existing, 2 new |
+| **Two or more runs leave at once**, after a gap between runs | 120 | 22 | **Sometimes.** Yes if the net effect matches a group: 73 existing, 20 new. No if it does not, such as two places at once, or beating the target and having both times get slower: 47 existing, 2 new |
 | **Equal times**: the target passes to another run with the same time | 12 | 0 | **Yes by position, no by time.** It moved a place, but the target did not change as that group expects. The new method's groups go by the times, so equal times simply mean no change |
 | **No target before**: first run in that mode, or first after a long break | 11 | 9 | **No.** There was nothing to beat. A head-to-head would borrow the other mode's target |
 | **No target after**: the next run came after everything had expired | 4 | 3 | **No.** There is no next target |
 | **Two parkruns in one day** | 4 | 4 | **No.** The first changes nothing that day, and both then join together |
 
 Each run gets one label per method: *in a group*, *exception, fits [group]* or *exception, fits none*, with the reason. The checks are applied in this order: no target before, no target after, two in a day, two or more leaving, equal times.
+
+Every run that fits no group also gets its own sentence saying why, in a separate section: the dates, what expired, and which limit it breaks (added 13 Dec 2026 at Raju's request).
 
 The page shows, per method, a table of groups by the five runner-modes, with counts, percentages and the median change in seconds, then the exceptions. A cross-table then shows how the same run moved each target, and a filterable list holds every run. Duncan 🛒 has 13 runs, so its percentages are shown with the count and no conclusion is drawn.
 
@@ -205,12 +207,12 @@ assert not any({"faster", "slower"} <= set(g[2:]) for g in catalogue("M5"))   # 
 
 **Interfaces:**
 - Consumes: Task 1, and `window_runs`, `load`, `resolve_db`, `FACETS` from `build_report`.
-- Produces: `history(runs: pd.DataFrame, series: dict) -> pd.DataFrame`, one row per run and method, with columns `athlete_name, mode, run_date, short_name, time_seconds, method, n_before, n_after, n_out, target_before, target_after, equals_target, group, status, reason`.
+- Produces: `history(runs: pd.DataFrame, series: dict) -> pd.DataFrame`, one row per run and method, with columns `athlete_name, mode, run_date, short_name, time_seconds, method, n_before, n_after, n_out, target_before, target_after, equals_target, group, places, status, reason, why`. `why` is a full sentence for every row with `status == "none"`, else `""`.
 - `status` is `"in"`, `"fits"` or `"none"`. `group` is `None` when `status` is `"none"`. `reason` is `""` or one of `"no target before"`, `"no target after"`, `"two in a day"`, `"two or more left"`, `"equal times"`.
 
 Under M5, groups go by the times, so `"equal times"` never applies.
 
-Windows are compared by position in the series, not by time, so equal times stay distinct. `"two or more left"` is `"fits"` when its group is in `catalogue(method)`, else `"none"`. `"equal times"` applies when at most one run left and the group is still not in the catalogue, which only equal times can cause. It is always `"fits"`, and `group` holds the group for the same position with no equal times.
+Windows are compared by position in the series, not by time, so equal times stay distinct. `"two or more left"` is `"fits"` when its group (for equal times, the group for the same position) is in `catalogue(method)`, else `"none"`. `"equal times"` applies when at most one run left and the group is still not in the catalogue, which only equal times can cause. It is always `"fits"`, and `group` holds the group for the same position with no equal times.
 
 - [ ] **Step 1: Extend `self_check()`** with a made-up runner, weekly Saturdays from 3 Jan 2026 unless stated, checking `status` and `reason`:
   - the first run: `("none", "no target before")` under both methods;
@@ -249,8 +251,9 @@ Windows are compared by position in the series, not by time, so equal times stay
 - [ ] **Step 2: Build the sections**:
   1. Per method, groups down the side and the five runner-modes across, count then percentage, in beat and missed blocks.
   2. Exceptions, the same columns, one row per reason, split into "fits a group" and "fits none", each with the plain explanation from Part A.
-  3. Cross-table: existing harder / same / easier against new harder / same / easier, for all runs or one runner-mode.
-  4. Every run, filterable by runner-mode, method status and group: date, parkrun, time, and per method the target before and after, the margin and the group or the reason.
+  3. **Runs that fit no group**: per method, every such run with its `why`, grouped by reason.
+  4. Cross-table: existing harder / same / easier against new harder / same / easier, for all runs or one runner-mode.
+  5. Every run, filterable by runner-mode, method status and group: date, parkrun, time, and per method the target before and after, the margin and the group or the reason.
 - [ ] **Step 3: Run the build and look at it** as in Task 3. Check three runs by hand against the database, one of them an exception.
 - [ ] **Step 4: Update `README.md` and `CHANGELOG.md`**, replacing the text on 390 scenarios.
 - [ ] **Step 5: Commit** `adhoc(target_methods): every real run placed in a target change group`.
