@@ -162,7 +162,8 @@ no two times equal, 390 scenarios merged into 30 branches, each with the reason,
 the formula and a worked example. Above the tree, the proposal's stacked bars
 are redrawn on those 390 scenarios with the existing median beside the new
 method: one row for all of them, then a row per landing place that opens to both
-methods' formulas. It simulates every scenario under both before it writes.
+methods' formulas. Below the bars, the existing median has its own tree in the
+same layout (8 branches), above the new method's. It simulates every scenario under both before it writes.
 
 Simulated figures are read from every `results/fairness*.json` and shown as
 ranges over the seeds: run `fairness.py <seed> results/fairness_seedN.json`

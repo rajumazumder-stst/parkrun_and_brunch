@@ -3,6 +3,7 @@
 13 runs, no two times equal, target = midpoint of the 2nd and 4th best and never
 equal to a run. One new run comes in, one of the 13 leaves. 2 target positions x
 15 places to land x 13 runs leaving = 390 scenarios, merged into 30 branches.
+The existing method (the median, the 7th best) gets its own tree on the same 390: 8 branches.
 Writes output/target_tree.html; check() simulates every scenario first.
 
     python3 scripts/build_target_tree.py
@@ -59,16 +60,28 @@ TREE = [
     ]),
     ("Slower than your 5th", list(range(5, 14)), [("AB", "Target in either position", False, "A", 1345)], SLOW),
 ]
-for *_, _groups in TREE:
-    _groups.sort(key=lambda g: -len(g[0]))  # biggest share first; equal shares stay in rank order
-# The existing method on the same 13 runs: the median, your 7th best, so a change is one whole gap.
-# Landing: label, how many old runs are faster, leaving groups as above. Beat = faster than the 7th.
+# The existing method on the same 13 runs, same shape as TREE: the target is the median, your 7th
+# best, so a change is one whole gap, and the two target positions above make no difference.
 EXISTING = [
-    ("Faster than your 6th", range(0, 6), [(tuple(range(7, 14)), "H", [("7th", "6th")]), (tuple(range(1, 7)), "S", [])]),
-    ("Between 6th and 7th", [6], [(tuple(range(7, 14)), "H", [("7th", "new")]), (tuple(range(1, 7)), "S", [])]),
-    ("Between 7th and 8th", [7], [(tuple(range(8, 14)), "S", []), (tuple(range(1, 8)), "E", [("new", "7th")])]),
-    ("Slower than your 8th", range(8, 14), [(tuple(range(8, 14)), "S", []), (tuple(range(1, 8)), "E", [("8th", "7th")])]),
+    ("Faster than your 6th", range(0, 6), [("AB", "Target is your 7th best", True, "A", 1270)], [
+        (tuple(range(1, 7)), "S", [], "One faster run replaces another. Your 7th best is the same run as before."),
+        (tuple(range(7, 14)), "H", [("7th", "6th")], "The new run pushes old 6th down to 7th, and it is faster."),
+    ]),
+    ("Between 6th and 7th", [6], [("AB", "Target is your 7th best", True, "A", 1321)], [
+        (tuple(range(1, 7)), "S", [], "The new run becomes 6th. Your 7th best is the same run as before."),
+        (tuple(range(7, 14)), "H", [("7th", "new")], "The new run becomes 7th, and it is faster than your old 7th."),
+    ]),
+    ("Between 7th and 8th", [7], [("AB", "Target is your 7th best", False, "A", 1329)], [
+        (tuple(range(1, 8)), "E", [("new", "7th")], "The new run becomes 7th, and it is slower than your old 7th."),
+        (tuple(range(8, 14)), "S", [], "The new run is slower than your 7th best, and so was the one leaving."),
+    ]),
+    ("Slower than your 8th", range(8, 14), [("AB", "Target is your 7th best", False, "A", 1345)], [
+        (tuple(range(1, 8)), "E", [("8th", "7th")], "Old 8th moves up to 7th, and it is slower."),
+        (tuple(range(8, 14)), "S", [], "The new run is slower than your 7th best, and so was the one leaving."),
+    ]),
 ]
+for *_, _groups in TREE + EXISTING:
+    _groups.sort(key=lambda g: -len(g[0]))  # biggest share first; equal shares stay in rank order
 # Rows of the side-by-side breakdown: fine enough that each method has one set of formulas per row.
 LANDINGS = [(label, ps) for label, ps, *_ in TREE[:5]] + [
     ("Between 5th and 6th", [5]), ("Between 6th and 7th", [6]), ("Between 7th and 8th", [7]), ("Slower than your 8th", range(8, 14))]
@@ -80,12 +93,17 @@ def target(t):
     return (s[1] + s[3]) / 2
 
 
+def median(t):
+    return sorted(t)[6]
+
+
 def named(t, x):
     return dict(zip(NAMES, t), new=x)
 
 
-def change(dirn, gaps, v):
-    return {"H": -1, "S": 0, "E": 1}[dirn] * sum(v[a] - v[b] for a, b in gaps) / 2
+def change(dirn, gaps, v, div=2):
+    """div: 2 for the new method's midpoint, 1 for the existing median."""
+    return {"H": -1, "S": 0, "E": 1}[dirn] * sum(v[a] - v[b] for a, b in gaps) / div
 
 
 def example(pos):
@@ -93,8 +111,8 @@ def example(pos):
 
 
 def existing(p, k):
-    """The existing method's branch: landing label, runs leaving, direction, gaps."""
-    (hit,) = [(label, *g) for label, ps, gs in EXISTING if p in ps for g in gs if k in g[0]]
+    """The existing method's branch, as (landing, variant, leaving group) like the new method's."""
+    (hit,) = [(i, 0, g) for i, (_, ps, _, gs) in enumerate(EXISTING) if p in ps for g, grp in enumerate(gs) if k in grp[0]]
     return hit
 
 
@@ -132,20 +150,22 @@ def check(rounds=400):
                     assert abs(real - change(dirn, gaps, named(t, x))) < 1e-6, (hit, real)
                     assert dirn == ("H" if real < -1e-9 else "E" if real > 1e-9 else "S")
                     seen[pos, p, beat, k].add(hit[0])
-                    _, _, dirn, gaps = existing(p, k)
-                    real = sorted(t[:k - 1] + t[k:] + [x])[6] - t[6]
-                    assert abs(real - 2 * change(dirn, gaps, named(t, x))) < 1e-6, (p, k, real)
-                    assert dirn == ("H" if real < 0 else "E" if real > 0 else "S") and (x < t[6]) == (p <= 6)
+                    i, j, g = existing(p, k)
+                    _, dirn, gaps, _ = EXISTING[i][3][g]
+                    real = median(t[:k - 1] + t[k:] + [x]) - median(t)
+                    assert abs(real - change(dirn, gaps, named(t, x), 1)) < 1e-6, (p, k, real)
+                    assert dirn == ("H" if real < 0 else "E" if real > 0 else "S") and (x < median(t)) == EXISTING[i][2][j][2]
     assert len(seen) == 390 and all(len(v) == 1 for v in seen.values())
     # The worked example must sit where its branch says, for every run leaving in the group.
-    for label, ps, vs, gs in TREE:
-        for where, _, beat, pos, x in vs:
-            t = example(pos)
-            assert pos in where and sum(r < x for r in t) in ps and (x < target(t)) == beat, (label, x)
-            assert (target(t) < t[2]) == (pos == "A")
-            for ranks, dirn, gaps, _ in gs:
-                for k in ranks:
-                    assert target(t[:k - 1] + t[k:] + [x]) - target(t) == change(dirn, gaps, named(t, x))
+    for tree, aim, div in ((TREE, target, 2), (EXISTING, median, 1)):
+        for label, ps, vs, gs in tree:
+            for where, _, beat, pos, x in vs:
+                t = example(pos)
+                assert pos in where and sum(r < x for r in t) in ps and (x < aim(t)) == beat, (label, x)
+                assert (target(t) < t[2]) == (pos == "A")
+                for ranks, dirn, gaps, _ in gs:
+                    for k in ranks:
+                        assert aim(t[:k - 1] + t[k:] + [x]) - aim(t) == change(dirn, gaps, named(t, x), div)
     return {key: next(iter(v)) for key, v in seen.items()}
 
 
@@ -154,16 +174,25 @@ def count(n, parent):
     return f"{n} scenario{'s' if n > 1 else ''} · {round(100 * n / parent, 1):g}%"
 
 
+def rank(k):
+    return NAMES[k - 1] if k <= len(NAMES) else f"{k}th"
+
+
+def place(p):
+    """Where a new run lands when p of the old runs are faster."""
+    return "faster than your best" if p == 0 else "slower than 13th" if p == 13 else f"between {rank(p)} and {rank(p + 1)}"
+
+
 def leaves_label(r):
-    a, b = (NAMES[k - 1] if k <= len(NAMES) else f"{k}th" for k in (r[0], r[-1]))
+    a, b = rank(r[0]), rank(r[-1])
     txt = a if len(r) == 1 else f"{a} or {b}" if len(r) == 2 else f"any of {a} to {b}"
     return txt[0].upper() + txt[1:] + " leaves"
 
 
-def halved(gaps, v):
+def formula(gaps, v, div=2):
     """The change, written out: names or times, whichever v holds."""
     s = " + ".join(f"({v[a]} − {v[b]})" for a, b in gaps)
-    return (f"[{s}]" if len(gaps) > 1 else s) + " ÷ 2"
+    return s[1:-1] if div == 1 else (f"[{s}]" if len(gaps) > 1 else s) + " ÷ 2"  # the median's one gap needs no brackets
 
 
 def bars(seen):
@@ -173,11 +202,12 @@ def bars(seen):
     scen = []  # per scenario: landing, then per method (landing label, leaving, direction, formula, beat, target position)
     for (_, p, _, k), (i, j, g) in seen.items():
         ranks, dirn, gaps, _ = TREE[i][3][g]
-        label, r0, d0, g0 = existing(p, k)
+        a, b, c = existing(p, k)
+        r0, d0, g0, _ = EXISTING[a][3][c]
         now = next((words[a] for a in (g0[0] if g0 else ()) if a != "7th"), "")  # the run that takes over as the median
         scen.append((p, {
-            "new": (TREE[i][0], leaves_label(ranks), dirn, "By " + halved(gaps, words) if gaps else "No change", TREE[i][2][j][2], (i, j)),
-            "old": (label, leaves_label(r0), d0, f"{now[0].upper() + now[1:]} is now the target" if g0 else "No change", p <= 6, None)}))
+            "new": (TREE[i][0], leaves_label(ranks), dirn, "By " + formula(gaps, words) if gaps else "No change", TREE[i][2][j][2], (i, j)),
+            "old": (EXISTING[a][0], leaves_label(r0), d0, f"{now[0].upper() + now[1:]} is now the target" if g0 else "No change", EXISTING[a][2][b][2], None)}))
     # On 13 runs the existing target is itself a run, so these two never happen; the page says so.
     assert not any((m["old"][4], m["old"][2]) in ((True, "E"), (False, "H")) for _, m in scen)
 
@@ -227,15 +257,15 @@ def bars(seen):
             '<div><b>New method</b><small>Midpoint of your 2nd and 4th best</small></div></div>' + "".join(rows))
 
 
-def leaf(group, variant, n, parent):
+def leaf(group, variant, n, parent, aim, div):
     ranks, dirn, gaps, why = group
     _, _, beat, pos, x = variant
     t = example(pos)
-    v, T, d = named(t, x), target(t), change(dirn, gaps, named(t, x))
+    v, T, d = named(t, x), aim(t), change(dirn, gaps, named(t, x), div)
     odd = {(True, "E"): "Beat it, yet easier", (False, "H"): "Missed it, yet harder"}.get((beat, dirn))
     if gaps:
-        sums = (f'<p class="f">{WORD[dirn]} by {halved(gaps, dict(v, new="new run", **{k: k for k in NAMES}))}</p>'
-                f'<p class="x">Example: new run {mmss(x)}. {halved(gaps, {k: mmss(s) for k, s in v.items()})} = {secs(abs(d))}, so {mmss(T)} becomes <b>{mmss(T + d)}</b></p>')
+        sums = (f'<p class="f">{WORD[dirn]} by {formula(gaps, dict(v, new="new run", **{k: k for k in NAMES}), div)}</p>'
+                f'<p class="x">Example: new run {mmss(x)}. {formula(gaps, {k: mmss(s) for k, s in v.items()}, div)} = {secs(abs(d))}, so {mmss(T)} becomes <b>{mmss(T + d)}</b></p>')
     else:
         sums = f'<p class="f">No change</p><p class="x">Example: new run {mmss(x)}. Target stays <b>{mmss(T)}</b></p>'
     tag = f'<span class="odd">{odd}</span>' if odd else ""
@@ -243,11 +273,11 @@ def leaf(group, variant, n, parent):
             f'<div class="n res {dirn}"><p><b class="pill">{WORD[dirn]}</b>{tag}</p><p>{why}</p>{sums}</div></li></ul></li>')
 
 
-def build(seen):
-    n = Counter(seen.values())
+def branches(tree, n, aim, div):
+    """One method's tree as HTML, and its scenarios by (beat the target, direction)."""
     tot = Counter()
     rows = []
-    for i, (label, ps, vs, gs) in enumerate(TREE):
+    for i, (label, ps, vs, gs) in enumerate(tree):
         vhtml = []
         cnt = sum(c for (a, _, _), c in n.items() if a == i)
         assert [v[2] for v in vs] == sorted((v[2] for v in vs), reverse=True)  # beat first
@@ -255,39 +285,48 @@ def build(seen):
             vn = sum(n[i, j, g] for g in range(len(gs)))
             for g, grp in enumerate(gs):
                 tot[v[2], grp[1]] += n[i, j, g]
-            kids = "".join(leaf(grp, v, n[i, j, g], vn) for g, grp in enumerate(gs))
+            kids = "".join(leaf(grp, v, n[i, j, g], vn, aim, div) for g, grp in enumerate(gs))
             verdict = "Beat the target" if v[2] else "Missed the target"
             vhtml.append(f'<li><div class="n tgt {"beat" if v[2] else "miss"}"><b>{verdict}</b><span>{v[1]}</span>'
                          f'<span class="c">{count(vn, cnt)}</span></div><ul>{kids}</ul></li>')
-        more = "<span>9 places, from between 5th and 6th to slower than 13th. All work the same way.</span>" if len(ps) > 1 else ""
+        more = f"<span>{len(ps)} places, from {place(ps[0])} to {place(ps[-1])}. All work the same way.</span>" if len(ps) > 1 else ""
         rows.append(f'<li><div class="n land"><b>{label}</b>{more}<span class="c">{count(cnt, 390)}</span></div><ul>{"".join(vhtml)}</ul></li>')
     assert sum(tot.values()) == 390
+    return "".join(rows), tot
+
+
+def build(seen):
+    old, _ = branches(EXISTING, Counter(existing(p, k) for _, p, _, k in seen), median, 1)
+    new, tot = branches(TREE, Counter(seen.values()), target, 2)
     body = "".join(
         f'<tr><th scope="row">{name}</th>' + "".join(f"<td>{tot[b, o]}</td>" for o in "HSE") + f"<td>{sum(tot[b, o] for o in 'HSE')}</td></tr>"
         for b, name in ((True, "Beat the target"), (False, "Missed the target")))
     body += '<tr class="sum"><th scope="row">All</th>' + "".join(f"<td>{tot[True, o] + tot[False, o]}</td>" for o in "HSE") + "<td>390</td></tr>"
-    return (PAGE.replace("__ROWS__", "".join(rows)).replace("__TOT__", body).replace("__LINES__", lines()).replace("__BARS__", bars(seen))
+    return (PAGE.replace("__OLD_ROWS__", old).replace("__ROWS__", new).replace("__TOT__", body).replace("__LINES__", lines()).replace("__BARS__", bars(seen))
             .replace("__ODD_E__", str(tot[True, "E"])).replace("__ODD_H__", str(tot[False, "H"])))
 
 
 def lines():
-    """The example's fastest five on a number line, once per target position."""
-    px = lambda s: 40 + (s - 1255) * 10
+    """The example on number lines: the runs near the existing target, then near the new one in each position."""
     out = []
-    for pos, text in (("A", "Target between 2nd and 3rd"), ("B", "Target between 3rd and 4th")):
+    for pos, text, first, aim in (("A", "Existing method: target is your 7th best", 4, median),
+                                  ("A", "New method: target between 2nd and 3rd", 0, target),
+                                  ("B", "New method: target between 3rd and 4th", 0, target)):
         t = example(pos)
+        near = [(rank(first + i + 1), s) for i, s in enumerate(t[first:first + 5])]
+        px = lambda s: 315 + (s - (near[0][1] + near[-1][1]) / 2) * 10
         dots = "".join(f'<circle cx="{px(s)}" cy="48" r="6"/><text x="{px(s)}" y="76">{nm}</text><text class="m" x="{px(s)}" y="94">{mmss(s)}</text>'
-                       for nm, s in zip(NAMES[:5], t))
-        T = px(target(t))
+                       for nm, s in near)
+        T = px(aim(t))
         out.append(f'<figure><figcaption>{text}</figcaption><div class="scroll"><svg viewBox="0 0 630 100" role="img" aria-label="{text}: '
-                   f'{", ".join(f"{nm} {mmss(s)}" for nm, s in zip(NAMES[:5], t))}, target {mmss(target(t))}">'
-                   f'<line x1="20" x2="610" y1="48" y2="48"/>{dots}<path d="M{T} 28V66"/><text class="t" x="{T}" y="20">target {mmss(target(t))}</text></svg></div></figure>')
+                   f'{", ".join(f"{nm} {mmss(s)}" for nm, s in near)}, target {mmss(aim(t))}">'
+                   f'<line x1="20" x2="610" y1="48" y2="48"/>{dots}<path d="M{T} 28V{"48" if aim is median else "66"}"/><text class="t" x="{T}" y="20">target {mmss(aim(t))}</text></svg></div></figure>')
     return "".join(out)
 
 
 PAGE = """<!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>What moves next week's target: the tree</title>
+<title>What moves next week's target: the trees</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121314);--ink:light-dark(#17191b,#eceae6);--muted:light-dark(#5d6166,#a3a6aa);
@@ -340,8 +379,9 @@ svg line{stroke:var(--line);stroke-width:2}svg circle{fill:var(--ink)}svg path{s
  .tree li li:only-child::after{display:block}.tree>li{padding-left:0}.n{width:auto!important}}
 </style></head><body><main>
 <h1>What moves next week's target</h1>
-<p>You have 13 runs, no two the same time. Your target is the midpoint of your 2nd and 4th best. One new run comes in and one of the 13 leaves. The tree covers all <b>390 scenarios</b>: 2 target positions × 15 places the new run can land × 13 runs that could leave.</p>
+<p>You have 13 runs, no two the same time. Under the new method your target is the midpoint of your 2nd and 4th best. Under the existing one it is the median, your 7th best. One new run comes in and one of the 13 leaves. Each method has its own tree below, and both cover the same <b>390 scenarios</b>: 2 target positions × 15 places the new run can land × 13 runs that could leave.</p>
 <p><b>Harder</b> means the target time gets faster. <b>Easier</b> means it gets slower.</p>
+<p>Under the new method:</p>
 <ul>
 <li>The target changes only when a different run becomes your 2nd or 4th best.</li>
 <li>Whether the target sits before or after your 3rd best never alters the change. It only decides whether the new run beat the target.</li>
@@ -355,10 +395,16 @@ svg line{stroke:var(--line);stroke-width:2}svg circle{fill:var(--ink)}svg path{s
 <p>In practice the existing method uses every run in the last 91 days, often not 13, so its real figures differ.</p>
 <div class="srows">__BARS__</div>
 <h2>The example times</h2>
-<p>Made-up times, the five fastest of 13. Only the 3rd best differs between the two lines. Where a branch covers both target positions, its example uses the first line.</p>
+<p>Made-up times for 13 runs. Each line shows the five runs around a target. Only the 3rd best differs between the two new-method lines. Where a branch covers both target positions, its example uses the first of those two.</p>
 <div class="lines">__LINES__</div>
+<h2>How to read the trees</h2>
+<p>Read left to right, or top to bottom on a narrow screen: where the new run lands, whether that beat the target, which run leaves, then what happens to the target. Places such as "2nd" always mean your ranking before the new run, unless the text says a run becomes or moves to that place. Each percentage is the branch's share of the branch before it.</p>
+<h2>The tree, existing method</h2>
+<p>Your target is one run, your 7th best, so it changes only when a different run becomes 7th. The change is the whole gap between the two runs, not half of it.</p>
+<p>Where the new method's target sits makes no difference here. The scenarios are still counted on the same 390, so the shares match the bars above and the other tree.</p>
+<ul class="tree"><li><div class="n root"><b>New run lands…</b><span class="c">390 scenarios</span></div><ul>__OLD_ROWS__</ul></li></ul>
 <h2>The tree, new method</h2>
-<p>Read left to right, or top to bottom on a narrow screen: where the new run lands, whether that beat the target, which run leaves, then what happens to the target. Places such as "2nd" always mean your ranking before the new run, unless the text says a run becomes or moves up to that place. Each percentage is the branch's share of the branch before it.</p>
+<p>Your target is the midpoint of two runs, your 2nd and 4th best, so each gap counts for half.</p>
 <ul class="tree"><li><div class="n root"><b>New run lands…</b><span class="c">390 scenarios</span></div><ul>__ROWS__</ul></li></ul>
 </main></body></html>
 """
