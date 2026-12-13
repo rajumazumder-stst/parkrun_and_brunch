@@ -103,19 +103,23 @@ def _list(words) -> str:
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
-def _several_left(method: str, g: tuple, places: float, n: int, out: tuple) -> str:
+def _several_left(method: str, e: Effect, n: int, out: tuple) -> str:
     """Why a change with two or more runs leaving matches no one-run group."""
-    beat, direction = g[:2]
-    verb, turn = ("beat" if beat else "missed"), {"H": "harder", "E": "easier"}[direction]
+    result = "beat" if e.beat else "miss"
+    turn = {"H": "got harder", "S": "stayed the same", "E": "got easier"}[e.direction]
     text = f"{len(out)} of the {n} earlier runs left in the same week: the {_list(map(b.ordinal, out))}. "
     if method == "M5":
-        return (text + f"The run {verb} the target, yet the 2nd and 4th best both got {'slower' if direction == 'E' else 'faster'}. "
-                f"With one run leaving, only {'the 2nd can get slower after a beat' if beat else 'the 4th can get faster after a miss'}.")
-    if abs(places) > 1:
-        return text + f"The target moved {abs(places):g} places {'up' if places < 0 else 'down'}. With one run leaving it can move one place at most."
-    if places:
-        return text + f"The run {verb} the target, yet the target got {turn} by a whole place. With one run leaving that can be half a place at most."
-    return text + f"The run {verb} the target, yet the target got {turn} without moving a place. With one run leaving, a {'beat' if beat else 'miss'} that keeps the place can't do that."
+        one, two = ("2nd best", "4th best") if n > 3 else ("faster run behind the target", "slower one")
+        if e.fast == e.slow:
+            return text + f"After a {result}, the {one} and the {two} both got {e.fast}. With one run leaving that can't happen."
+        moves = [f"the {nm} {'stayed the same' if m == 'same' else f'got {m}'}" for nm, m in ((one, e.fast), (two, e.slow))]
+        return text + f"After a {result}, {' and '.join(moves)}. With one run leaving that can't happen."
+    if abs(e.places) > 1:
+        return text + f"The target moved {abs(e.places):g} places {'up' if e.places < 0 else 'down'}. With one run leaving it can move one place at most."
+    if abs(e.places) == 1:
+        return text + f"After a {result}, the target {turn} by a whole place. With one run leaving that can be half a place at most."
+    moved = f"moved half a place {'up' if e.places < 0 else 'down'}" if e.places else "kept its place, between other runs than before,"
+    return text + f"After a {result}, the target {moved} and {turn}. With one run leaving that can't happen."
 
 
 def history(runs: pd.DataFrame, series: dict) -> pd.DataFrame:
@@ -144,9 +148,9 @@ def history(runs: pd.DataFrame, series: dict) -> pd.DataFrame:
                 if not before:
                     reason = "no target before"
                     last = first - 1
-                    why = (f"First {kind} run, so there was no target to beat." if last < 0 else
+                    why = (f"First {kind} run, so there was no earlier one to base a target on." if last < 0 else
                            f"The previous {kind} run was on {b._day(dates[last])}, {int((day - dates[last]).astype(int)):,} days earlier. "
-                           f"That is outside the {days}-day look-back, so there was no target to beat.")
+                           f"That is outside the {days}-day look-back, so there was no run to base a target on.")
                 elif same_day:
                     reason = "two in a day"
                     why = (f"One of two parkruns that day, with {_list(names[j] for j in same_day)}. A day's own runs don't count towards its target, "
@@ -159,10 +163,12 @@ def history(runs: pd.DataFrame, series: dict) -> pd.DataFrame:
                         reason = "equal times"
                     if len(out) > 1:
                         reason = "two or more left"
-                    status = "in" if not reason else "fits" if g in known[method] else "none"
-                    assert g in known[method] or len(out) > 1, (method, g, day)
+                    # "New run becomes the target" keeps its place: several leaving can do that without the new run.
+                    fits = g in known[method] and not (method == "M0" and g[1] != "S" and not places and t1 != times[i])
+                    status = "none" if not fits else "fits" if reason else "in"
+                    assert fits or len(out) > 1, (method, g, day)
                     if status == "none":
-                        why, g = _several_left(method, g, places, len(old), out), None
+                        why, g = _several_left(method, e, len(old), out), None
                 rows.append((own["athlete_name"].iloc[0], mode, pd.Timestamp(day), names[i], times[i], method, len(before), len(after), len(out),
                              t0, t1, bool(before) and times[i] == t0, g, places, status, reason, why))
     return pd.DataFrame(rows, columns=COLUMNS)
@@ -222,6 +228,20 @@ def self_check() -> None:
         assert made_up([7 * i for i in range(10)] + [119], m)["n_out"].iloc[9] == 0   # the real gap afterwards does not matter
     h = made_up([0, 3, 14, 21, 91], "M0")                                        # a midweek run: two expire in one week
     assert h["n_out"].iloc[4] == 2 and h["reason"].iloc[4] == "two or more left"
+    # Two runs leaving can do what one cannot; the sentence must say what really happened.
+    left = lambda m, old, x, out: _several_left(m, effect(m, old, x, out), len(old), out)  # noqa: E731
+    assert "2nd best got faster and the 4th best got slower" in left("M5", [1300, 1310, 1330, 1340, 1350, 1380], 1305, (3, 4))
+    assert "2nd best got faster and the 4th best got slower" in left("M5", [1303, 1353, 1380, 1410, 1460], 1230, (3, 4))   # target unchanged
+    assert "both got slower" in left("M5", [1300, 1310, 1330, 1340, 1350, 1380], 1315, (1, 2))
+    h = made_up([0, 3, 14, 21, 28, 35, 91], "M0", [1250, 1280, 1290, 1300, 1310, 1320, 1295])   # target passes between runs, not to 1295
+    assert h["n_out"].iloc[6] == 2
+    rng = np.random.default_rng(1)
+    for _ in range(150):                                                         # busy made-up weeks: never a crash, never a wrong label
+        days = np.sort(rng.choice(200, 45, replace=False))
+        for m in ("M0", "M5"):
+            h = made_up(days, m, (1300 + rng.integers(0, 60, 45)).tolist())
+            new = h[[g is not None and m == "M0" and g[1] != "S" and not g[2] for g in h["group"]]]
+            assert (new["target_after"] == new["time_seconds"]).all()            # "New run becomes the target"
     h = made_up([0, 7, 14, 91], "M0", [1300, 1310, 1310, 1320])                  # 1300 expires, 1310 hands over to 1310
     assert tags(h)[3] == ("fits", "equal times") and h["group"].iloc[3] == (False, "E", 1)
 

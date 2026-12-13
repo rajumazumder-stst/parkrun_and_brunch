@@ -21,7 +21,7 @@ TIER = {"both": "Tier 1, biggest", "fast": "Tier 2, middle", "slow": "Tier 3, sm
 TIER_FROM = 6   # runs before: below this, tiers 2 and 3 are about the same size or swap over
 FACETS = [(n, m, n + (" 🛒" if m == "buggy" else "")) for n, m in b.FACETS]
 REASONS = {"two or more left": "Two or more runs left in the same week", "equal times": "Equal times",
-           "no target before": "No target before", "two in a day": "Two parkruns in a day"}
+           "no target before": "No earlier run to base a target on", "two in a day": "Two parkruns in a day"}
 
 
 # --------------------------------------------------------------------------- words
@@ -257,7 +257,7 @@ def ungrouped(h):
         out += f"<h3>{name}: {len(none)} runs</h3>"
         for reason in (r for r in REASONS if (none["reason"] == r).any()):
             rows = none[none["reason"] == reason].sort_values("run_date")
-            out += (f'<div class="scroll"><table class="why"><caption>{REASONS[reason]}, {len(rows)}</caption><thead><tr><th scope="col">Run</th><th scope="col">Time</th><th scope="col">Target</th><th scope="col">Why it fits no group</th></tr></thead><tbody>'
+            out += (f'<div class="scroll" tabindex="0" role="region" aria-label="{name}: {REASONS[reason].lower()}"><table class="why"><caption>{REASONS[reason]}, {len(rows)}</caption><thead><tr><th scope="col">Run</th><th scope="col">Time</th><th scope="col">Target</th><th scope="col">Why it fits no group</th></tr></thead><tbody>'
                     + "".join(f'<tr><th scope="row">{who(r)}, {b._day(r.run_date)}<small>{escape(r.short_name)}</small></th><td>{mmss(r.time_seconds)}</td><td>{targets_cell(r)}</td><td>{escape(r.why)}</td></tr>' for r in rows.itertuples())
                     + "</tbody></table></div>")
     return out
@@ -276,7 +276,7 @@ def cross(h):
         rows = "".join(f'<tr><th scope="row">Existing: {WORD[a].lower()}</th>' + "".join(
             f'<td class="{"agree" if a == c else ""}">{b_n(tab.loc[a, c])} <small>{whole(tab.loc[a, c], len(w))}</small></td>' for c in "HSE") + f"<td>{b_n(tab.loc[a].sum())}</td></tr>" for a in "HSE")
         same = sum(tab.loc[d, d] for d in "HSE")
-        out += (f'<div class="xt" data-k="{i}"{" hidden" if i else ""}><div class="scroll"><table><thead><tr><th scope="col">{label}, {b_n(len(w))} runs</th>'
+        out += (f'<div class="xt" data-k="{i}"{" hidden" if i else ""}><div class="scroll" tabindex="0" role="region" aria-label="Both methods, {label}"><table><thead><tr><th scope="col">{label}, {b_n(len(w))} runs</th>'
                 + "".join(f'<th scope="col">New: {WORD[d].lower()}</th>' for d in "HSE") + f'<th scope="col">All</th></tr></thead><tbody>{rows}</tbody></table></div>'
                 f"<p>Both targets moved the same way, or both stayed, in {round(100 * same / len(w))}% of these runs.</p></div>")
     return out, "".join(f'<option value="{i}">{label}</option>' for i, label in enumerate(["Everyone", *(f[2] for f in FACETS)]))
@@ -299,12 +299,12 @@ def all_runs(h):
                 text, g = f"No group: {REASONS[f['reason']].lower()}", ""
             else:
                 g, d = keys[m].index(f["group"]), f["group"][1]
-                text = f'{"Beat" if f["group"][0] else "Missed"} <b class="pill {d}">{WORD[d]}</b> {group_label(m, f["group"])}'
+                text = f'{"Beat" if f["group"][0] else "Missed"} <b class="pill {d}">{WORD[d]}</b> {group_label(m, f["group"], f["n_before"])}'
                 text += f"<small>Exception: {REASONS[f['reason']].lower()}</small>" if f["reason"] else ""
                 text += "<small>Level with the target, counted as missed</small>" if f["equals_target"] else ""
             move = f["target_after"] - f["target_before"]
             cells += f"<td>{targets_cell(part)}<small>{f'{abs(move):g} s ' + ('harder' if move < 0 else 'easier') if f['n_before'] and move else 'same' if f['n_before'] else ''}</small></td><td>{text}</td>"
-            tags += f' data-{m.lower()}="g{g} {f["status"]}"'
+            tags += f' data-{m.lower()}="{f"g{g}" if f["status"] == "in" else f["status"]}"'
         rows += f'<tr data-w="{who(r)}"{tags}><th scope="row">{b._day(r.run_date)}</th><td>{who(r)}</td><td>{escape(r.short_name)}</td><td>{mmss(r.time_seconds_M0)}</td>{cells}</tr>'
     return rows, options
 
@@ -335,7 +335,7 @@ def build(h):
     xt, xt_opts = cross(h)
     rows, options = all_runs(h)
     parts = {"GLANCE": glance, "STATES": states(), "NS": "".join(f"<option{' selected' if n == 13 else ''}>{n}</option>" for n in range(13, 0, -1)), "COUNTS": counts_table(),
-             "REAL": "".join(f'<h3>{name}</h3><div class="scroll"><table class="real"><thead><tr><th scope="col">Next target</th>{head}</tr></thead><tbody>{real_table(h, m)}</tbody></table></div>' for m, name in METHODS.items()),
+             "REAL": "".join(f'<h3>{name}</h3><div class="scroll" tabindex="0" role="region" aria-label="{name}, real runs by group"><table class="real"><thead><tr><th scope="col">Next target</th>{head}</tr></thead><tbody>{real_table(h, m)}</tbody></table></div>' for m, name in METHODS.items()),
              "UNGROUPED": ungrouped(h), "XTOPTS": xt_opts, "XT": xt, "WHO": "".join(f"<option>{f[2]}</option>" for f in FACETS),
              "OPT0": options["M0"], "OPT5": options["M5"], "RUNS": rows, "N": b_n(len(h) // 2), "TO": b._day(h["run_date"].max()),
              "IN0": b_n(((h["method"] == "M0") & (h["status"] == "in")).sum()), "IN5": b_n(((h["method"] == "M5") & (h["status"] == "in")).sum())}
@@ -389,14 +389,15 @@ select:focus-visible,input:focus-visible,.scroll:focus-visible{outline:3px solid
 <ul>
 <li><b>Harder</b> means a faster target time. <b>Easier</b> means a slower one.</li>
 <li><b>Next target</b> is the target for that runner's next run in the same mode, supposing it takes place in a week's time.</li>
+<li><b>Mode</b> is regular or with a buggy (🛒). Each has its own target, based only on runs in that mode.</li>
 <li><b>Existing method:</b> the median of your runs in the last 91 days. <b>New method:</b> halfway between the 2nd and 4th best of your latest 13 runs in the last 182 days.</li>
 <li>A run level with the target counts as a miss.</li>
 </ul>
 <h2>At a glance: 13 runs, one joins and one leaves</h2>
 <table class="glance"><thead><tr><th></th><th scope="col">Existing method</th><th scope="col">New method</th></tr></thead><tbody>__GLANCE__</tbody></table>
-<p>If your form is steady, harder and easier are equally likely under both methods. The new target is beaten less often, but a beat nearly always makes it harder.</p>
+<p>If your form is steady, harder and easier are equally likely under both methods. The new target is beaten less often, but a beat makes it harder 87% of the time.</p>
 <h2>What can happen</h2>
-<p>Choose how many runs the target is based on, and whether an old run leaves when the new one joins. Places such as "2nd" are your ranking before the new run.</p>
+<p>Choose how many runs the target is based on, and whether an old run leaves when the new one joins. Places such as "2nd" are your ranking before the new run. In the examples, "2nd 21:20 to 21:10" is your 2nd best time before and after it.</p>
 <div class="bar"><label>Runs before <select id="n">__NS__</select></label>
 <fieldset aria-label="Does an old run leave?"><label><input type="radio" name="k" value="1" checked> One leaves</label><label><input type="radio" name="k" value="0"> None leaves</label></fieldset></div>
 <div id="states">__STATES__</div>
@@ -406,17 +407,17 @@ select:focus-visible,input:focus-visible,.scroll:focus-visible{outline:3px solid
 <p>Each cell is harder / same / easier, in % of scenarios. While your run count is growing and nothing leaves, the new target <b>cannot get easier</b> from 4 runs up. The existing one still goes either way.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Shares by run count"><table class="counts"><thead><tr><th scope="col">Runs before</th><th scope="col">Existing, one leaves</th><th scope="col">New, one leaves</th><th scope="col">Existing, none leaves</th><th scope="col">New, none leaves</th><th scope="col">Chance of beating the new target</th></tr></thead><tbody>__COUNTS__</tbody></table></div>
 <h2>What did happen: every real run</h2>
-<p>All __N__ runs up to __TO__. Under the existing method __IN0__ are in a group, and under the new method __IN5__. Percentages are of that runner's runs. Typical change is the median. George 🛒 and Duncan 🛒 have few runs, so read their percentages with care. Below 4 runs, 2nd and 4th stand for the faster and the slower of the two runs the new target uses.</p>
+<p>All __N__ runs up to __TO__. Under the existing method __IN0__ are in a group, and under the new method __IN5__. Percentages are of that runner's runs. Typical change is the median. George 🛒 and Duncan 🛒 have few runs, so read their percentages with care. Below 4 runs, 2nd and 4th stand for the faster and the slower of the two runs the new target uses; the list of every run calls them the front run and the back run.</p>
 __REAL__
 <ul>
-<li><b>Two or more runs left in the same week:</b> an earlier week held two parkruns, so both expired together. It fits a group if the overall move is one that a single run leaving can cause.</li>
+<li><b>Two or more runs left in the same week:</b> an earlier week held two or more parkruns, so they expired together. It fits a group if the overall move is one that a single run leaving can cause.</li>
 <li><b>Equal times:</b> the target passed to another run with the same time. It fits by position, but the target time did not change.</li>
 </ul>
 <h2>Why some runs fit no group</h2>
-<p>Each of these runs has its own reason. Most had no target to beat, because they were a first run or a return after a long break.</p>
+<p>Each of these runs has its own reason. Most had no earlier run to base a target on, because they were a first run in that mode or a return after a long break. In a head-to-head, such a run borrows the target from the runner's other mode, if there is one, adjusted for the buggy. Borrowed targets are not used here.</p>
 __UNGROUPED__
 <h2>The same run under both methods</h2>
-<p>Which way each target moved after the same run. Runs with no target to beat, and days with two parkruns, are left out.</p>
+<p>Which way each target moved after the same run. Runs with no target of their own, and days with two parkruns, are left out.</p>
 <div class="bar"><label>Runner <select id="x">__XTOPTS__</select></label></div>
 __XT__
 <h2>Every run</h2>
