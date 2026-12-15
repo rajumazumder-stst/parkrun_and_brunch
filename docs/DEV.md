@@ -308,7 +308,7 @@ history if some future need proves otherwise.
 ## Tests
 
 ```bash
-python -m pytest       # from the repo root — 251 cases, 40-75s (bare `pytest` misses the repo on sys.path)
+python -m pytest tests # from the repo root — 254 cases (without `tests`, 10 more from adhoc/), 40-75s (bare `pytest` misses the repo on sys.path)
 pytest -q tests/test_buggy_estimator.py
 pytest -q tests/test_calendar.py       # fast: no model fitting
 pytest -q tests/test_where_next.py     # fast: planner, markers, routable/crossings, travel
