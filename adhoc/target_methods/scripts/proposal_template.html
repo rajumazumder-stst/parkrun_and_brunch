@@ -17,7 +17,7 @@
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#121314);--ink:light-dark(#17191b,#eceae6);--muted:light-dark(#5d6166,#a3a6aa);
  --line:light-dark(#e4e2de,#2c2e31);--soft:light-dark(#f4f3f0,#1b1c1e);
- --harder:light-dark(#b4234b,#f0668a);--same:light-dark(#6e7277,#8a8e93);--easier:light-dark(#1f6fb2,#5fa8e6);
+ --harder:light-dark(#b4234b,#f0668a);--easier:light-dark(#1f6fb2,#5fa8e6);
  --G:#1b9e77;--R:#d95f02;--D:#7570b3}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -63,17 +63,6 @@ label.chk input{width:20px;height:20px}
 .fig{position:relative;min-height:380px}.fig.tall{min-height:460px}.fig.short{min-height:300px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 @media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
-.srow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 12.5em;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
-.stack3{display:flex;height:16px;border-radius:2px;overflow:hidden}.stack3 span{display:block}.stack3.old{height:8px;opacity:.55;margin-top:4px}
-.snum small{display:block;color:var(--muted)}
-.snum{font-size:14px;white-space:nowrap;text-align:right}
-.snum .h{color:var(--harder)}.snum .e{color:var(--easier)}
-.h-bg{background:var(--harder)}.s-bg{background:var(--same)}.e-bg{background:var(--easier)}
-.srow.div{border-top:2px solid var(--ink);margin-top:8px}
-@media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr) 9.5em}.srow .stack3{grid-column:1/-1;order:3}}
-.grid td{text-align:center;padding:4px 2px;font-size:13px;color:light-dark(#fff,#121314);border:1px solid var(--bg)}
-.grid th{font-size:12px;text-align:center;padding:4px 2px}.grid th:first-child{text-align:left}
-.grid td.H{background:var(--harder)}.grid td.S{background:var(--same)}.grid td.E{background:var(--easier)}
 details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px}
 @media(max-width:820px){.calc{grid-template-columns:minmax(0,1fr)}}
@@ -125,7 +114,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
  <div class="hero">
   <div>
    <h1>Targets from your good days</h1>
-   <p class="lede"><span id="why"></span> The proposal: your target becomes the midpoint of your <b>2nd and 4th-best</b> of your latest 13 runs, instead of the middle of your runs in the last 3 months. Every head-to-head since <span id="first"></span> recalculated: <b id="nchg"></b> of <span id="nocc"></span> winners change.</p>
+   <p class="lede"><span id="why"></span> The proposal: your target becomes the midpoint of your <b>2nd and 4th-best</b> of your latest 13 runs within 182 days (6 months), instead of the middle of your runs in the last 91 days (3 months). Every head-to-head since <span id="first"></span> recalculated: <b id="nchg"></b> of <span id="nocc"></span> winners change. The costs: targets get faster for everyone, a bad patch takes longer to ease, and streaky runners, Duncan most, win less.</p>
    <p class="muted small">Proposed by Raju · results to <span id="datato"></span> · scoring is unchanged: still % against your own target</p>
   </div>
   <div>
@@ -140,7 +129,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 </div></header>
 <nav class="scroll" aria-label="Sections">
  <a href="#aims">Aims</a><a href="#window">Runs behind targets</a><a href="#rule">The rule</a><a href="#moves">What moves it</a><a href="#results">Results</a>
- <a href="#trend">Over time</a><a href="#tradeoffs">Trade-offs</a><a href="#handicap">Buggy handicap</a><a href="#faq">Questions</a>
+ <a href="#trend">Over time</a><a href="#handicap">Buggy handicap</a><a href="#faq">Questions</a>
  <a href="#ask">The ask</a><a href="#checking">For checking</a>
 </nav>
 
@@ -155,7 +144,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
  <p>The current method takes the median of <b>every run of that kind in the last 91 days</b>. Regular targets rest on a median of <span id="regmed"></span> runs. George and Duncan split their runs between regular and buggy, so their buggy targets rest on far fewer: <span id="bugfew"></span>. The proposed method takes your <b>latest 13 runs of that kind, looking back up to 182 days</b>: regular targets nearly always use the full 13, and buggy targets get more runs than before, though still fewer than 13.</p>
  <h3>Runs behind each head-to-head target</h3>
  <div class="scroll"><table class="stack ntab" id="nwin"></table></div>
- <p class="small muted">Range: the middle half of head-to-heads. The proposed method never uses more than 13.</p>
+ <p class="small muted">Range: the middle half of head-to-heads. The proposed method never uses more than 13. <span id="nwinnote"></span></p>
 </div></section>
 
 <section class="band" id="rule"><div class="in">
@@ -187,21 +176,11 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 
 <section class="band" id="moves"><div class="in">
  <h2>What moves next week's target</h2>
- <p>With 13 runs, a new run <b>faster</b> than the run leaving can only make the target <b>harder</b> or leave it alone. A <b>slower</b> one can only make it <b>easier</b> or leave it alone. Under the proposed method, whether it moves depends on whether either run is among your top four; under the current method's median, on which side of your middle run each falls. Each row counts every run that could leave (13 choices) and every gap the new run can land in, with no two times equal: two runs in one window share a time only about 1 time in 250. The last row is your real runs, every week from 13 regular runs to the next.</p>
- <p>The current method is shown on the same 13 runs so the two can be compared like for like. That is not how it works in practice: it uses every run in 91 days (a median of about 10) and drops runs by age, so its real figures differ from these. <a href="scenario_tree.html">Every case, branch by branch</a>.</p>
- <div class="legend"><span><i class="h-bg"></i>Target gets harder (faster)</span><span><i class="s-bg"></i>Stays the same</span><span><i class="e-bg"></i>Gets easier (slower)</span><span>Top bar: proposed · lower bar: current</span></div>
- <div id="scen"></div>
- <p class="small muted" id="scennote"></p>
- <details><summary>Every case, as a grid</summary>
-  <p class="small">Rows: where your new run lands. Columns: which of your 13 leaves the window. H harder · S same · E easier.</p>
-  <h3>Proposed method</h3><div class="scroll"><table class="grid" id="grid5"></table></div>
-  <h3>Current method (median of the 13)</h3><div class="scroll"><table class="grid" id="grid0"></table></div>
- </details>
+ <!--__MOVES__-->
  <h3>Other ways the target moves</h3>
  <ul>
   <li><b>4 to 12 runs in 182 days:</b> a new run is added and nothing leaves, so the target can only get harder or stay put. With 3 or fewer, which runs count changes as runs are added, so a slow new run can make it easier.</li>
-  <li><b>A week off:</b> a run older than 182 days leaves even when nothing new comes in. That happens when your latest 13 stretch back nearly 6 months, as buggy runs often do. The target then usually gets easier without you running; with 3 or fewer runs left it can get harder.</li>
-  <li><b>It is steadier week to week:</b> <span id="steady"></span></li>
+  <li><b>A week off:</b> a run older than 182 days leaves even when nothing new comes in. That happens when your latest 13 stretch back nearly 182 days, as buggy runs often do. The target then usually gets easier without you running; with 3 or fewer runs left it can get harder.</li>
  </ul>
 </div></section>
 
@@ -213,10 +192,11 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
  </div>
  <p class="small muted" id="xnote"></p>
  <h3>Targets get faster</h3>
- <p>Each bar counts runners in head-to-heads by how much their target changes. Left of zero, the proposed target is faster. Faster targets for everyone change nothing on their own: a result moves only where one runner's target shifts more than another's.</p>
- <div class="fig short" id="hist" role="img" aria-label="Histogram of how much each head-to-head target changes"></div>
+ <p>Each bar counts targets by how much the proposed method changes them. Left of zero, the proposed target is faster. <b>Head-to-head targets</b> are the ones runners actually faced in a head-to-head. <b>Every run, 7 days on</b> is each runner's next target a week after each of their runs, whether or not anyone met them, as in <a href="#moves">what moves next week's target</a>. Faster targets for everyone change nothing on their own: a result moves only where one runner's target shifts more than another's.</p>
+ <div class="btns" id="hsrc" role="group" aria-label="Which targets"></div>
+ <div class="fig short" id="hist" role="img" aria-label="Histogram of how much each target changes"></div>
  <h3>Who wins instead</h3>
- <p>1st places flow from the winner under the current method (left) to the winner under the proposed method (right). A flow from a runner to themselves is a win that stays.</p>
+ <p>1st places flow from the winner under the current method (left) to the winner under the proposed method (right). A flow from a runner to themselves is a win that stays. A dead heat is a 1st for each runner in it, as on the leaderboard; where one method has a dead heat and the other doesn't, the extra 1st comes from or goes to <b>Not 1st</b>.</p>
  <div class="fig" id="sk1" role="img" aria-label="Flow of 1st places from the current method to the proposed method"></div>
  <div class="two"><div class="scroll"><table class="stack" id="gl1"></table></div><div class="scroll"><table class="stack" id="fl1"></table></div></div>
  <div class="callout" id="duncan"></div>
@@ -247,15 +227,6 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
  </details>
 </div></section>
 
-<section class="band" id="tradeoffs"><div class="in">
- <h2>The trade-offs</h2>
- <p>Any target based on good days favours a steady runner: a consistent runner hits their good day more often. The proposed method also has two side effects worth knowing, found by simulation and on your own runs with nobody's form changing. "Fair" is what each would get if the method favoured nobody.</p>
- <div class="scroll"><table class="stack" id="tradetab"></table></div>
- <p class="small muted" id="tradenote"></p>
- <p id="edge"></p>
- <p>The two side effects come from the same place. With fewer runs to choose from, the 2nd and 4th-best sit nearer the middle of your times, so the target is a little easier. Buggy runs always have fewer runs behind them, and so does anyone who runs less often. Methods that move the point with the number of runs were tested too; they remove these edges but are harder to explain. The proposed method was chosen for being simple to check by hand.</p>
-</div></section>
-
 <section class="band" id="handicap"><div class="in">
  <h2>The buggy handicap, re-measured</h2>
  <div class="scroll"><table class="stack" id="hctab"></table></div>
@@ -272,8 +243,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <li><b>Courses:</b> still not adjusted for. A hilly course is as hard as it was.</li>
  </ul>
  <h3>Does every past result change?</h3><p>Yes: every head-to-head is recalculated under the proposed method, so the leaderboard, win streaks and the cumulative 1sts chart all change back to the first head-to-head.</p>
- <h3>What if I only run 3 times in 6 months?</h3><p>Your target is the midpoint of your 2nd and 3rd-best. With 2 runs, the midpoint of the two; with 1, that run.</p>
- <h3>Does a walk count?</h3><p>With 5 or more runs it is never among your 2nd to 4th-best, so it doesn't set your target. It does push an older run out of the 13. With 4 or fewer runs it can be your 4th-best and count.</p>
+  <h3>Does a walk count?</h3><p>With 5 or more runs it is never among your 2nd to 4th-best, so it doesn't set your target. It does push an older run out of the 13. With 4 or fewer runs it can be your 4th-best and count.</p>
 </div></section>
 
 <section class="band ask" id="ask"><div class="in">
@@ -288,7 +258,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
  <h2>2nd and 3rd places</h2>
  <p class="small muted">Uses the runner and year filter in <a href="#results">What changes in the results</a>.</p>
  <div class="two"><div><div class="fig short" id="sk2" role="img" aria-label="Flow of 2nd places"></div></div><div><div class="fig short" id="sk3" role="img" aria-label="Flow of 3rd places"></div></div></div>
- <p class="small muted">3rd places only exist in three-way head-to-heads. A dead heat splits its flow evenly.</p>
+ <p class="small muted">3rd places only exist in three-way head-to-heads. A dead heat counts for each runner in it, as for 1st places.</p>
 </div></section>
 
 <section class="band" id="runs"><div class="in">
@@ -324,7 +294,6 @@ const fmt = s => { if (s == null) return '–'; s = Math.round(s); const h = Mat
 const parse = v => { const p = String(v).trim().split(':').map(Number); if (p.some(isNaN) || p.length < 2 || p.length > 3) return null; return p.reduce((a, b) => a*60 + b, 0); };
 const sgn = v => v > 0 ? '+' : v < 0 ? '−' : '';          // one minus sign everywhere: U+2212
 const pc = v => v == null ? '–' : sgn(+v.toFixed(2)) + Math.abs(v).toFixed(2) + '%';
-const secs = s => { s = Math.round(Math.abs(s)); return s < 60 ? s + ' s' : fmt(s); };
 const med = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n-1)/2] : (s[n/2-1] + s[n/2]) / 2; };
 const col = id => getComputedStyle($('pk-' + id)).color;
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16},${n>>8&255},${n&255},${a})`; };
@@ -332,7 +301,6 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const dmy = d => { const [y, m, x] = d.split('-').map(Number); return `${x} ${MON[m - 1]} ${y}`; };   // "28 Nov 2026", as everywhere else
 // Runner colours as text: darker on white, lighter on near-black, so a name passes 4.5:1 either way.
 const CT = {George: 'light-dark(#137a5c,#1b9e77)', Raju: 'light-dark(#b04d02,#d95f02)', Duncan: 'light-dark(#6a65a8,#9d98d6)'};
-const P = v => Math.round(v * 100) + '%';
 // A simulated figure over every seed run: "67%" or "67–68%" (weeks: "7–8").
 const rg = ([a, b], f, sep = '–') => f(a) === f(b) ? f(a) : `${f(a)}${sep}${f(b)}`;   // signed ranges use " to ": "−3.4 to −3.1"
 const PR = (m, k) => rg(D.fair[m].syn[k], v => Math.round(v * 100)) + '%';
@@ -367,10 +335,14 @@ const mx = Math.max(...NAMES.flatMap(n => [D.places.M0[n][0], D.places.M5[n][0]]
 $('board').innerHTML = NAMES.map(n => { const a = D.places.M0[n], b = D.places.M5[n], d = b[0] - a[0];
  return `<div class="brow"><div class="bname" style="color:${CT[n]}">${esc(n)}</div>
  <div class="bars"><div class="bar old" style="width:${100*a[0]/mx}%;background:${C[n]}"></div><div class="bar" style="width:${100*b[0]/mx}%;background:${C[n]}"></div></div>
- <div class="bnum">${a[0]} → ${b[0]}<small>${sgn(d)}${Math.abs(d)} wins</small></div></div>`; }).join('');
+ <div class="bnum">${a[0]} → ${b[0]}<small>${sgn(d)}${Math.abs(d)} ${Math.abs(d) === 1 ? 'win' : 'wins'}</small></div></div>`; }).join('');
 $('newboard').textContent = NAMES.map(n => `${n} ${D.places.M5[n][0]}`).join(', ');
 // Every ranked runner in every head-to-head: how much their target moves, current to proposed.
 const HIST = D.cal.flatMap(o => o.p.map(p => ({ath: p.a, mode: p.m, y: o.d.slice(0, 4), c: (p.t5 - p.t0) / p.t0 * 100})));
+const THEO = D.theo.map(t => ({ath: t.a, mode: t.m, y: t.y, c: t.c}));   // every run's next target, 7 days on
+let hsrc = 'h2h';
+$('hsrc').innerHTML = [['h2h', 'Head-to-head targets'], ['theo', 'Every run, 7 days on']].map(([k, l]) => `<button type="button" class="all" data-k="${k}">${l}</button>`).join('');
+$('hsrc').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { hsrc = b.dataset.k; drawResults(); } });
 const hcAll = HIST.map(h => h.c), harderN = hcAll.filter(c => c < 0).length, mc = Math.abs(med(hcAll));
 $('facts').innerHTML = [
  [`${harderN} of ${hcAll.length}`, 'head-to-head targets get faster'],
@@ -384,18 +356,18 @@ const bugs = kk.filter(k => k.endsWith('|buggy')), m0 = k => nw[k].M0.med;
 $('why').textContent = `Today a buggy target rests on a median of just ${bugs.map(k => `${m0(k)} runs for ${nw[k].ath}`).join(' and ')}, so one odd Saturday swings it.`;
 $('bugfew').textContent = bugs.map(k => `a median of ${m0(k)} runs for ${nw[k].label}`).join(' and ');
 $('regmed').textContent = rg([Math.min(...kk.filter(k => !k.endsWith('|buggy')).map(m0)), Math.max(...kk.filter(k => !k.endsWith('|buggy')).map(m0))], v => v).replace('–', ' to ');
+// To the tenth of a second (a midpoint ends in .5), so the times and the gap between them agree.
+const fmt1 = s => s == null ? '–' : (s = Math.round(s * 10) / 10, fmt(Math.floor(s)) + (s % 1 ? '.' + Math.round(s % 1 * 10) : ''));
+const secs = s => { s = Math.round(Math.abs(s) * 10) / 10; return s < 60 ? s + ' s' : fmt1(s); };
 $('nowlist').innerHTML = D.now.map(r => { const a = r.M0.t, b = r.M5.t, d = a && b ? b - a : null;
- return `<li><b style="color:${CT[r.ath]}">${esc(r.label)}</b>: ${fmt(a)}${r.M0.bridged ? '*' : ''} → <b>${fmt(b)}</b>${r.M5.bridged ? '*' : ''}` +
+ return `<li><b style="color:${CT[r.ath]}">${esc(r.label)}</b>: ${fmt1(a)}${r.M0.bridged ? '*' : ''} → <b>${fmt1(b)}</b>${r.M5.bridged ? '*' : ''}` +
   (d == null ? '' : d === 0 ? ' · the same' : ` · ${secs(d)} ${d < 0 ? 'harder' : 'easier'}`) + ` <span class="muted small">(${r.M0.n} → ${r.M5.n} runs)</span></li>`; }).join('');
 $('nownote').textContent = D.now.some(r => r.M0.bridged || r.M5.bridged) ? '* No runs of that kind in the window, so this is the other kind\'s target with the buggy handicap applied.' : '';
 
 // ---------- aims ----------
-const medTxt = m => kk.map(k => `${nw[k].label} ${nw[k][m].med}`).join(', ');
 const unch = m => Math.round(med(Object.values(D.unchanged).map(u => u[m]).filter(v => v != null)));
-$('steady').textContent = `on a typical runner's line the proposed target doesn't move on ${unch('M5')}% of Saturdays, against ${unch('M0')}% for the current method.`;
 $('steadyline').innerHTML = `<b>It is steadier week to week.</b> On a typical runner's line the proposed target doesn't move on ${unch('M5')}% of Saturdays, against ${unch('M0')}% for the current method. <a href="#moves">What moves it</a>.`;
 $('aimlist').innerHTML = [
- ['A similar number of runs behind every target.', `Median runs behind a head-to-head target, current method: ${medTxt('M0')}. Proposed: ${medTxt('M5')}. Buggy targets still rest on fewer, because buggy runs are rarer.`],
  ['Reward consistency.', `A steady runner beats an equally good but streaky one ${PR('M5', 'steady_vs_streaky_P_steady_wins')} of the time under the proposed method, against ${PR('M0', 'steady_vs_streaky_P_steady_wins')} under the current one (simulated). This is deliberate: a good-day target is easier to hit if your good days are frequent.`],
  ['More challenging targets for improvers.', `When a runner gets 3% faster, they win ${PR('M5', 'improver_P_win_wk0-12_after')} of the next 12 weeks under the proposed method against ${PR('M0', 'improver_P_win_wk0-12_after')} under the current one (simulated). The target catches up a little faster, though not by much.`],
  ['Slower change when declining.', `When a runner gets 3% slower, the proposed target takes ${WK('M5', 'decline_lag_weeks_50pct')} weeks to ease halfway, against ${WK('M0', 'decline_lag_weeks_50pct')} weeks for the current one (simulated). A bad patch has to last before the target follows it.`],
@@ -406,6 +378,9 @@ $('aimlist').innerHTML = [
 const rng = s => s.q1 === s.q3 ? `${s.q1}` : `${s.q1}–${s.q3}`;
 setStack('nwin', `<thead><tr><th>Runner</th><th class="n">Current: median runs</th><th class="n">Current: range</th><th class="n">Proposed: median runs</th><th class="n">Proposed: range</th><th class="n">Head-to-heads</th></tr></thead><tbody>` +
  kk.map(k => { const f = nw[k]; return `<tr><td style="color:${CT[f.ath]};font-weight:600">${esc(f.label)}</td><td class="n">${f.M0.med}</td><td class="n">${rng(f.M0)}</td><td class="n"><b>${f.M5.med}</b></td><td class="n">${rng(f.M5)}</td><td class="n">${f.M5.n}</td></tr>`; }).join('') + '</tbody>');
+
+{ const bl = D.bridged.M5;   // a target set through the buggy handicap rests on no runs of its own kind
+  $('nwinnote').textContent = bl.length ? `Left out: ${bl.map(x => `${x.who}, ${x.ev}, ${x.d}`).join('; ')}, where the target was set through the buggy handicap, so it rests on no runs of its own kind.` : ''; }
 
 // ---------- calculator ----------
 const pair = n => { const b = Math.min(3, n - 1); return [Math.max(0, Math.min(1, b - 1)), b]; };
@@ -438,19 +413,6 @@ $('runs13').addEventListener('input', calc); $('newrun').addEventListener('input
 $('runs13').addEventListener('change', e => { if (e.target.name === 'leave') { leave = +e.target.value; calc(); } });
 csync(); loadCalc();
 
-// ---------- scenarios ----------
-const bar3 = (r, cls, who) => `<div class="stack3 ${cls}" role="img" aria-label="${who}: ${r.harder}% harder, ${r.same}% same, ${r.easier}% easier"><span class="h-bg" style="width:${r.harder}%"></span><span class="s-bg" style="width:${r.same}%"></span><span class="e-bg" style="width:${r.easier}%"></span></div>`;
-// No two times equal (182 cases, each counted once), then the real runs. The tree page counts every tie pattern instead.
-const scen = () => { const rows = D.scen.M5, old = Object.fromEntries(D.scen.M0.map(r => [r.k, r]));
- $('scen').innerHTML = rows.map(r => { const o = old[r.k]; return `<div class="srow ${['target', '1', 'real'].includes(r.k) ? 'div' : ''}"><div>${r.k === 'all' ? `<b>${esc(r.label)}</b>` : esc(r.label)}</div>
-  <div>${bar3(r, '', 'Proposed')}${o ? bar3(o, 'old', 'Current') : ''}</div>
-  <div class="snum">Proposed: <span class="h">${r.harder}%</span> · ${r.same}% · <span class="e">${r.easier}%</span>${o ? `<small>Current: ${o.harder}% · ${o.same}% · ${o.easier}%</small>` : ''}</div></div>`; }).join('');
- $('scennote').textContent = 'No two times equal: 14 places the new run can land, times 13 runs that could leave, makes 182 cases, each counted once. That is what steady form looks like: the run leaving could be any of your 13. If you are improving, your old runs are slower than your new ones, so "harder" is more common; the real-runs row needs no assumption. Beating your target can still make it easier: if your best run leaves and the new one lands just behind your 2nd-best, the new 2nd-best is slower than the old one. The scenario tree page also counts every way times could tie (4,096 patterns), as a check that every case is covered; that treats equal times as common, which they are not, so its shares are not how often each happens.'; };
-scen();
-const pl = ['Faster than your best', 'Between best and 2nd', 'Between 2nd and 3rd', 'Between 3rd and 4th', ...Array.from({length: 9}, (_, i) => `Between ${i + 4}th and ${i + 5}th`), 'Slower than 13th'];
-['M5', 'M0'].forEach(m => { $('grid' + m[1]).innerHTML = `<thead><tr><th>New run</th>${Array.from({length: 13}, (_, i) => `<th>${i ? i + 1 : 'best'}</th>`).join('')}</tr></thead><tbody>` +
- D.grid[m].map((r, i) => `<tr><th>${pl[i]}</th>${r.map(c => `<td class="${c}">${c}</td>`).join('')}</tr>`).join('') + '</tbody>'; });
-
 // ---------- handicap ----------
 setStack('hctab', `<thead><tr><th>Runner</th><th class="n">Current</th><th class="n">Proposed</th></tr></thead><tbody>` +
  Object.entries(D.handicap).map(([n, [a, b]]) => `<tr><td style="color:${CT[n]};font-weight:600">${n}</td><td class="n">${Math.round(a*100)}%${D.hcev[n].method === 'default' ? ' (placeholder)' : ''}</td><td class="n"><b>${Math.round(b*100)}%</b></td></tr>`).join('') + '</tbody>');
@@ -478,21 +440,38 @@ let xsel = '';
 yearSel(['xy0', 'xy1'], YEARS[0], () => drawResults());
 buttons('xbtn', () => xsel, k => { xsel = k; drawResults(); }, true);
 const occOK = o => inYears(o.d, 'xy0', 'xy1') && (!xsel || o.p.some(p => `${p.a}|${p.m}` === xsel));
+// A dead heat is a win for each runner in it, as on the leaderboard. A runner who keeps a place flows to themselves;
+// the others pass it on, and where one side has more of them (a dead heat under one method only) the difference comes
+// from or goes to NONE, "not 1st", so each runner's band is exactly their count of that place.
+const NONE = 'none';
 const flows = (occs, place) => { const f = new Map(), gl = Object.fromEntries(NAMES.map(n => [n, [0, 0]]));
+ const add = (x, y, w) => { const k = x + '|' + y; f.set(k, (f.get(k) || 0) + w); };
  occs.forEach(o => { const a = o.p.filter(p => p.l0 === place).map(p => p.a), c = o.p.filter(p => p.l5 === place).map(p => p.a);
   c.filter(n => !a.includes(n)).forEach(n => gl[n][0]++); a.filter(n => !c.includes(n)).forEach(n => gl[n][1]++);
-  a.forEach(x => c.forEach(y => { const k = x + '|' + y; f.set(k, (f.get(k) || 0) + 1 / (a.length * c.length)); })); });
+  a.filter(n => c.includes(n)).forEach(n => add(n, n, 1));
+  const ua = a.filter(n => !c.includes(n)), uc = c.filter(n => !a.includes(n));
+  if (ua.length === 1 && uc.length === 1) add(ua[0], uc[0], 1);
+  else { ua.forEach(x => add(x, NONE, 1)); uc.forEach(y => add(NONE, y, 1)); } });
  return {flows: [...f].map(([k, w]) => [...k.split('|'), Math.round(w * 100) / 100]), gl}; };
+// Plotly places nodes itself unless given x and y, and then "Not 1st" can land between two runners.
+const stackY = (f, side) => { const v = NAMES.concat([NONE]).map(n => f.filter(r => r[side] === n).reduce((t, r) => t + r[2], 0)),
+  tot = v.reduce((t, x) => t + x, 0), gap = 0.06, k = (1 - gap * (v.length - 1)) / tot; let top = 0;
+ return v.map(x => { const y = top + x * k / 2; top += x * k + gap; return Math.min(0.999, Math.max(0.001, y)); }); };
 const sankey = (id, p, occs) => { const f = flows(occs, p).flows;
  if (!f.length) { empty(id, `No ${p === 1 ? '1st' : p === 2 ? '2nd' : '3rd'} places in this selection.`); return; }
- react(id, [{type: 'sankey', arrangement: 'fixed', node: {label: narrow() ? NAMES.concat(NAMES) : NAMES.map(n => n + ' (current)').concat(NAMES.map(n => n + ' (proposed)')),
-   color: NAMES.concat(NAMES).map(n => C[n]), pad: 18, thickness: 16, x: NAMES.map(() => 0.001).concat(NAMES.map(() => 0.999)), line: {width: 0}},
-  link: {source: f.map(r => NAMES.indexOf(r[0])), target: f.map(r => 3 + NAMES.indexOf(r[1])), value: f.map(r => r[2]),
-   color: f.map(r => rgba(C[r[0]], r[0] === r[1] ? 0.18 : 0.55)), hovertemplate: '%{source.label} → %{target.label}: %{value}<extra></extra>'}}],
+ const pl = p === 1 ? '1st' : p === 2 ? '2nd' : '3rd', idx = (n, right) => (n === NONE ? 6 : NAMES.indexOf(n)) + (right ? (n === NONE ? 1 : 3) : 0);
+ const lab = n => narrow() ? n : n + ' (current)', labR = n => narrow() ? n : n + ' (proposed)';
+ react(id, [{type: 'sankey', arrangement: 'fixed', node: {label: NAMES.map(lab).concat(NAMES.map(labR), [`Not ${pl}`, `Not ${pl}`]),
+   color: NAMES.concat(NAMES).map(n => C[n]).concat([col('muted'), col('muted')]), pad: 18, thickness: 16,
+   x: NAMES.map(() => 0.001).concat(NAMES.map(() => 0.999), [0.001, 0.999]), line: {width: 0},
+   y: (([l, r]) => l.slice(0, 3).concat(r.slice(0, 3), [l[3], r[3]]))([stackY(f, 0), stackY(f, 1)])},
+  link: {source: f.map(r => idx(r[0], false)), target: f.map(r => idx(r[1], true)), value: f.map(r => r[2]),
+   color: f.map(r => r[0] === NONE || r[1] === NONE ? 'rgba(138,142,147,0.45)' : rgba(C[r[0]], r[0] === r[1] ? 0.18 : 0.55)), hovertemplate: '%{source.label} → %{target.label}: %{value}<extra></extra>'}}],
   base({margin: {t: 26, r: 8, b: 8, l: 8}, title: {text: p === 1 ? '' : (p === 2 ? '2nd places' : '3rd places'), font: {size: 16}, x: 0.5, y: 0.99}})); };
 // What this means for Duncan: every head-to-head, whatever the filter.
 { const wr = m => { let n = 0, a = 0, b = 0; D.cal.forEach(o => o.p.forEach(p => { if (p.a === 'Duncan' && p.m === m) { n++; a += p.l0 === 1; b += p.l5 === 1; } }));
    return {n, a: Math.round(100 * a / n), b: Math.round(100 * b / n)}; };
+  const dh = D.places.M0.Duncan.reduce((t, x) => t + x, 0);   // every place he took is one head-to-head
   const f = flows(D.cal, 1).flows, r = wr('nonbuggy'), g = wr('buggy'), sp = D.spread, oth = NAMES.filter(n => n !== 'Duncan');
   const lost = oth.map(n => [n, f.filter(x => x[0] === 'Duncan' && x[1] === n).reduce((t, x) => t + x[2], 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
   const won = oth.map(n => [n, f.filter(x => x[0] === n && x[1] === 'Duncan').reduce((t, x) => t + x[2], 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
@@ -500,13 +479,14 @@ const sankey = (id, p, occs) => { const f = flows(occs, p).flows;
   <p>Duncan loses the most: 1st places ${D.places.M0.Duncan[0]} → ${D.places.M5.Duncan[0]}. Of his current 1sts, ${lost.map(([n, w]) => `${+w.toFixed(1)} go to ${n}`).join(' and ')}${won.length ? `; he picks up ${won.map(([n, w]) => `${+w.toFixed(1)} from ${n}`).join(' and ')}` : ''}.
   His regular runs win ${r.a}% of their ${r.n} head-to-heads now and ${r.b}% under the proposed method; his buggy runs win ${g.a}% of their ${g.n} now and ${g.b}% under the proposed method.</p>
   <p><b>Why:</b> his good days sit further ahead of his typical run than anyone else's. Within the same 13 runs, the midpoint of his 2nd and 4th-best is a median ${sp.Duncan.gap.toFixed(1)}% faster than his middle run, against ${oth.map(n => `${sp[n].gap.toFixed(1)}% for ${n}`).join(' and ')}, so a target set from good days tightens his the most.
-  The longer look-back is not the cause: the middle of his latest 13 runs matches the middle of his last 91 days (median difference ${Math.abs(sp.Duncan.win).toFixed(1)}%). The simulation in <a href="#tradeoffs">the trade-offs</a> puts the method's own edge against him at ${ED('M5', 'Duncan')} 1sts.</p>`; }
+  The longer look-back is not the cause: the middle of his latest 13 runs matches the middle of his last 91 days (median difference ${Math.abs(sp.Duncan.win).toFixed(1)}%). A simulation of his ${dh} head-to-heads with nobody's form changing, each runner's time redrawn from their own recent runs, puts the method's own effect on him at ${ED('M5', 'Duncan')} 1sts compared with a fair share.</p>`; }
 function drawResults() {
- const occs = D.cal.filter(occOK), hs = HIST.filter(h => h.y >= $('xy0').value && h.y <= $('xy1').value && (!xsel || `${h.ath}|${h.mode}` === xsel));
+ $('hsrc').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === hsrc));
+ const occs = D.cal.filter(occOK), hs = (hsrc === 'theo' ? THEO : HIST).filter(h => (h.y >= $('xy0').value || (hsrc === 'theo' && $('xy0').value === YEARS[0])) && h.y <= $('xy1').value && (!xsel || `${h.ath}|${h.mode}` === xsel));
  const chg = occs.filter(o => o.v === 'Winner changed').length;
  $('xnote').textContent = `${occs.length} head-to-heads${xsel ? ` with ${FL(xsel)}` : ''}, ${$('xy0').value}–${$('xy1').value}: ${chg} change winner.`;
  if (hs.length) react('hist', NAMES.map(n => ({type: 'histogram', name: n, x: hs.filter(h => h.ath === n).map(h => h.c), xbins: {size: 0.5}, marker: {color: C[n]},
-  hovertemplate: `${n}: %{y} targets, %{x}<extra></extra>`})), base({barmode: 'stack', showlegend: true, legend: {orientation: 'h', y: 1.12},
+  hovertemplate: `${n}: %{y} targets, %{x}<extra></extra>`})), base({barmode: 'stack', showlegend: true, legend: {orientation: 'h', y: 1.12, traceorder: 'normal'},
   xaxis: ax({title: 'Change in target, % (left = faster under the proposed method)', ticksuffix: '%'}), yaxis: ax({title: 'Targets'}),
   shapes: [{type: 'line', x0: 0, x1: 0, y0: 0, y1: 1, yref: 'paper', line: {color: col('ink'), width: 1.5}}]}));
  else empty('hist', 'No targets in this selection.');
@@ -517,7 +497,7 @@ function drawResults() {
  // Who took whose 1sts: every flow that changes hands, largest first (a dead heat counts as a share).
  const moved = f1.filter(([a, b]) => a !== b).sort((x, y) => y[2] - x[2]);
  setStack('fl1', `<thead><tr><th>1sts that change hands</th><th class="n">Head-to-heads</th></tr></thead><tbody>` +
-  (moved.length ? moved.map(([a, b, w]) => `<tr><td><b style="color:${CT[a]}">${a}</b> → <b style="color:${CT[b]}">${b}</b></td><td class="n">${+w.toFixed(1)}</td></tr>`).join('') : '<tr><td>None</td><td></td></tr>') + '</tbody>');
+  (moved.length ? moved.map(([a, b, w]) => `<tr><td>${a === NONE ? `<b style="color:${CT[b]}">${b}</b>: a 1st under the proposed method only, with a dead heat under one method` : b === NONE ? `<b style="color:${CT[a]}">${a}</b>: a 1st under the current method only, with a dead heat under one method` : `<b style="color:${CT[a]}">${a}</b> → <b style="color:${CT[b]}">${b}</b>`}</td><td class="n">${+w.toFixed(1)}</td></tr>`).join('') : '<tr><td>None</td><td></td></tr>') + '</tbody>');
  drawCals(); fillH2H();
 }
 
@@ -659,21 +639,6 @@ const work = () => { const a = $('wath').value, y = $('wyr').value, ch = $('wchg
  const more = $('wmore'); more.style.display = rows.length > wlim ? '' : 'none'; more.textContent = `Show more (${rows.length - wlim} left)`; };
 ['wath', 'wyr', 'wchg'].forEach(id => $(id).addEventListener('change', () => { wlim = 60; work(); }));
 $('wmore').addEventListener('click', () => { wlim += 120; work(); }); work();
-
-// ---------- trade-offs ----------
-const BG = (m, n) => rg(D.fair[m].buggy[n].null, v => Math.round(v * 100)) + '%';
-const bugN = n => D.fair.M5.buggy[n].n;
-setStack('tradetab', `<thead><tr><th>With nobody's form changing</th><th class="n">Fair</th><th class="n">Current</th><th class="n">Proposed</th></tr></thead><tbody>
- <tr><td>Steady runner beats an equally good streaky one (simulated)</td><td class="n">50%</td><td class="n">${PR('M0', 'steady_vs_streaky_P_steady_wins')}</td><td class="n"><b>${PR('M5', 'steady_vs_streaky_P_steady_wins')}</b></td></tr>
- <tr><td>Weekly runner beats one who runs every 3 weeks (simulated)</td><td class="n">50%</td><td class="n">${PR('M0', 'weekly_vs_3weekly_P_weekly_wins')}</td><td class="n"><b>${PR('M5', 'weekly_vs_3weekly_P_weekly_wins')}</b></td></tr>
- ${['George', 'Duncan'].map(n => `<tr><td>${n}'s buggy runs win their ${bugN(n)} head-to-heads</td><td class="n">${P(D.fair.M5.buggy[n].fair)}</td><td class="n">${BG('M0', n)}</td><td class="n"><b>${BG('M5', n)}</b></td></tr>`).join('')}
- ${NAMES.map(n => `<tr><td>Wins the method alone gives ${n}, over every head-to-head</td><td class="n">0</td><td class="n">${ED('M0', n)}</td><td class="n"><b>${ED('M5', n)}</b></td></tr>`).join('')}</tbody>`);
-const freq = [...NAMES].sort((a, b) => D.nrecent[b] - D.nrecent[a]);
-$('tradenote').textContent = `The weekly row works against whoever runs most often; in the last 12 months that is ${freq.map(n => `${n} ${D.nrecent[n]}`).join(', ')} parkruns. ` +
- `The buggy rows go George's and Duncan's way, but they rest on only ${bugN('George')} and ${bugN('Duncan')} head-to-heads, and the test redraws times from the same runs that set the target, which flatters a target set from few runs: read them as a direction, not a size. ` +
- `The last rows replay every real head-to-head with each runner's time swapped for a random run from their own window, so nobody's form changes and any edge comes from the method.`;
-const gain = n => D.places.M5[n][0] - D.places.M0[n][0];
-$('edge').textContent = `So part of each change in 1st places is the method itself rather than anyone's running: George ${gain('George') >= 0 ? 'gains' : 'loses'} ${Math.abs(gain('George'))} 1sts, of which about ${rg(D.fair.M5.edge.George, v => Math.abs(v).toFixed(1), ' to ')} is the method's built-in edge; Raju's and Duncan's edges are ${ED('M5', 'Raju')} and ${ED('M5', 'Duncan')}.`;
 
 // ---------- draw, and redraw on theme or width change ----------
 draws.push(drawResults, drawTrend, drawRuns);

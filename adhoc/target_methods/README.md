@@ -149,12 +149,27 @@ python adhoc/target_methods/scripts/build_proposal.py  # the M5 proposal page fo
 ```
 
 `build_proposal.py` writes `output/proposal.html` (gitignored): M0 against M5
-only, from `proposal_template.html` plus the same arithmetic as the report. It
-also counts what one new run does to next week's target, for M5 and for today's
-median over the same 13 runs, every tie pattern weighted equally (4,096 patterns,
-798,720 scenarios per method), and asserts that a run faster than the one leaving
-never makes the target easier. It also copies `scenario_tree.html` to `output/`:
-the same scenarios as a tree, with counts and shares at every branch.
+only, from `proposal_template.html` plus the same arithmetic as the report.
+Its "What moves next week's target" section is `build_target_tree.py`'s content,
+embedded inline.
+
+`build_target_tree.py` writes `output/target_tree.html` (gitignored), the same
+content as a standalone page. It starts from
+whether a run beat the target, then shows whether the next target gets harder,
+stays or gets easier under M0 and M5, for a 13-run target, and sorts every real run
+into those groups. The arithmetic and its checks are in `target_changes.py`
+(`python adhoc/target_methods/scripts/target_changes.py` runs them and prints
+the real counts):
+- **Next target** is the target a week after the run, supposing no other run in
+  between, whatever was really run afterwards.
+- **M0's groups** are places moved in the ranking (one, half, or the new run
+  becoming the target). **M5's** say whether the 2nd and 4th best each got
+  faster or slower, in three tiers by average size.
+- **Shares** weigh every landing place and every run leaving equally. The earlier
+  390-scenario count did not, which made harder look likelier than easier.
+- **Runs that fit no group** (first runs, returns after a long break, two
+  parkruns in a day, some weeks when two runs expire together) each carry a
+  sentence saying why.
 
 Simulated figures are read from every `results/fairness*.json` and shown as
 ranges over the seeds: run `fairness.py <seed> results/fairness_seedN.json`

@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-13
+- **Target tree page rebuilt** around beat or missed the target, then harder,
+  same or easier, then when each change occurs, for 1 to 13 runs. M0's changes
+  are places moved; M5's say whether the 2nd and 4th best got faster or slower.
+- **Every real run is sorted into those groups**, per runner and mode, with a
+  reason for each one that fits none (18 of 886 under M0, 13 under M5).
+- **The 390-scenario count is gone.** It gave extra weight to landing between
+  2nd and 4th, which made harder look likelier than easier. On steady form the
+  two are equally likely under both methods.
+- `target_changes.py` added: the arithmetic, with its checks.
+
+## 2026-12-12
+- **`build_target_tree.py` added**: "What moves next week's target" redrawn as
+  a tree diagram on its own page, for review, with the proposal's stacked bars
+  recounted on its 390 scenarios and opening to the formulas, existing and new
+  method side by side. Each method has its own tree: 8 branches for the
+  existing median, 30 for the new method. The proposal is unchanged.
+
 ## 2026-12-11
 - **Proposal: Raju's decisions enacted** (`PROPOSAL_REVIEW.md` § Status).
   Scenario shares now count the 182 cases with no two times equal plus a
