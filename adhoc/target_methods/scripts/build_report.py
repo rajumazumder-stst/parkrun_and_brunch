@@ -201,7 +201,7 @@ FLOOR = {m: BUGGY_FLOOR for m in ("M6", "M7", "M8")}
 def method_handicap(method: str, handicap: dict, runs: pd.DataFrame) -> dict:
     """The database's handicaps (by athlete_id), with the method's overrides."""
     ids = dict(zip(runs["athlete_name"], runs["athlete_id"]))
-    return handicap | {ids[n]: h for n, h in HANDICAP_OVERRIDE.get(method, {}).items()}
+    return handicap | {ids[n]: h for n, h in HANDICAP_OVERRIDE.get(method, {}).items() if n in ids}
 
 
 RULES = {m: make_rule(m) for m in METHODS}

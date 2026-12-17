@@ -149,17 +149,14 @@ python adhoc/target_methods/scripts/build_proposal.py  # the M5 proposal page fo
 ```
 
 `build_proposal.py` writes `output/proposal.html` (gitignored): M0 against M5
-only, from `proposal_template.html` plus the same arithmetic as the report. It
-also counts what one new run does to next week's target, for M5 and for today's
-median over the same 13 runs, every tie pattern weighted equally (4,096 patterns,
-798,720 scenarios per method), and asserts that a run faster than the one leaving
-never makes the target easier. It also copies `scenario_tree.html` to `output/`:
-the same scenarios as a tree, with counts and shares at every branch.
+only, from `proposal_template.html` plus the same arithmetic as the report.
+Its "What moves next week's target" section is `build_target_tree.py`'s content,
+embedded inline.
 
-`build_target_tree.py` writes `output/target_tree.html` (gitignored), a separate
-page for Raju's review that the proposal does not link to. It starts from
+`build_target_tree.py` writes `output/target_tree.html` (gitignored), the same
+content as a standalone page. It starts from
 whether a run beat the target, then shows whether the next target gets harder,
-stays or gets easier under M0 and M5, for 1 to 13 runs, and sorts every real run
+stays or gets easier under M0 and M5, for a 13-run target, and sorts every real run
 into those groups. The arithmetic and its checks are in `target_changes.py`
 (`python adhoc/target_methods/scripts/target_changes.py` runs them and prints
 the real counts):

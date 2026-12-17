@@ -20,6 +20,12 @@ import build_report as b
 T13 = [1260, 1280, 1294, 1300, 1310, 1318, 1325, 1333, 1340, 1349, 1358, 1370, 1385]   # the worked example
 
 
+def mmss(s):
+    """m:ss, to a tenth of a second where there is one (a midpoint, or a target through the handicap)."""
+    m, sec = divmod(round(float(s), 1), 60)
+    return f"{int(m)}:{sec:04.1f}".removesuffix(".0")
+
+
 Effect = namedtuple("Effect", "beat direction places fast slow seconds")
 
 
@@ -122,11 +128,14 @@ def _several_left(method: str, e: Effect, n: int, out: tuple) -> str:
     return text + f"After a {result}, the target {moved} and {turn}. With one run leaving that can't happen."
 
 
-def history(runs: pd.DataFrame, series: dict) -> pd.DataFrame:
+def history(runs: pd.DataFrame, series: dict, handicap: dict | None = None) -> pd.DataFrame:
     """One row per run and method: the target it was judged against, the next target, and its group or
     why not. The next target supposes the runner's next run in the same mode is a week later, so it
-    uses the runs up to and including that day, whatever they really ran afterwards."""
+    uses the runs up to and including that day, whatever they really ran afterwards.
+    handicap: the database's, by athlete_id. A run with none of its own mode in the look-back then borrows
+    the other mode's target through the method's handicap, as the head-to-head does (reason "borrowed")."""
     rows, known = [], {m: catalogue(m) for m in ("M0", "M5")}
+    hcap = {m: b.method_handicap(m, handicap, runs) for m in known} if handicap is not None else None
     for (athlete, mode), own in runs.groupby(["athlete_id", "mode"]):      # rows in the order of `series`
         s, kind = series[athlete, mode], b.KIND[mode]
         dates, times, names = s["dates"], s["times"], own["short_name"].tolist()
@@ -145,7 +154,16 @@ def history(runs: pd.DataFrame, series: dict) -> pd.DataFrame:
                 assert (t0, len(before)) == b.RULES[method](s, day)[:2] or not before
                 assert (t1, len(after)) == b.RULES[method](so_far, week_on)[:2]
                 g, places, status, reason, why = None, np.nan, "none", "", ""
-                if not before:
+                other = "nonbuggy" if mode == "buggy" else "buggy"
+                ot = b.RULES[method](series[athlete, other], day) if not before and hcap and (athlete, other) in series else (np.nan, 0, "")
+                if not before and ot[1]:
+                    h = 1 + hcap[method].get(athlete, b.HANDICAP_DEFAULT)
+                    t0 = ot[0] * h if mode == "buggy" else ot[0] / h
+                    reason = "borrowed"
+                    why = (f"No earlier {kind} run in the {days}-day look-back, so the target was set from the {b.KIND[other]} target and the buggy handicap: "
+                           f"{mmss(ot[0])} {'×' if mode == 'buggy' else '÷'} {h:.2f} = {mmss(t0)}. "
+                           f"The next {kind} target is based on {kind} runs alone, so the change can't be put down to one run joining or leaving.")
+                elif not before:
                     reason = "no target before"
                     last = first - 1
                     why = (f"First {kind} run, so there was no earlier one to base a target on." if last < 0 else
@@ -244,6 +262,20 @@ def self_check() -> None:
             assert (new["target_after"] == new["time_seconds"]).all()            # "New run becomes the target"
     h = made_up([0, 7, 14, 91], "M0", [1300, 1310, 1310, 1320])                  # 1300 expires, 1310 hands over to 1310
     assert tags(h)[3] == ("fits", "equal times") and h["group"].iloc[3] == (False, "E", 1)
+    # A first buggy run takes the regular target through the method's handicap; a first-ever run has none.
+    d = np.datetime64("2026-01-03") + np.array([0, 7, 14, 21])
+    runs = pd.DataFrame({"athlete_id": 1, "athlete_name": "George", "mode": ["nonbuggy"] * 3 + ["buggy"], "run_date": pd.to_datetime(d),
+                         "short_name": "Bushy Park", "time_seconds": [1300.0, 1260.0, 1330.0, 1500.0]})
+    days = d.astype("datetime64[D]")
+    series = {(1, "nonbuggy"): {"dates": days[:3], "times": np.array([1300.0, 1260.0, 1330.0])},
+              (1, "buggy"): {"dates": days[3:], "times": np.array([1500.0])}}
+    h = history(runs, series, {1: 0.10})
+    for m, hc in (("M0", 1.10), ("M5", 1.12)):                                   # M5 uses its own George handicap
+        r = h[(h["method"] == m) & (h["mode"] == "buggy")].iloc[0]
+        assert (r["status"], r["reason"]) == ("none", "borrowed") and np.isclose(r["target_before"], b.RULES[m](series[1, "nonbuggy"], days[3])[0] * hc)
+        assert h[(h["method"] == m) & (h["mode"] == "nonbuggy")]["reason"].iloc[0] == "no target before"
+    assert history(runs, series)["reason"].eq("borrowed").sum() == 0             # no handicaps given: nothing borrowed
+    assert [mmss(x) for x in (1290, 1290.5, 1667.88, 1505.175, 59.96)] == ["21:30", "21:30.5", "27:47.9", "25:05.2", "1:00"]
 
 
 if __name__ == "__main__":
