@@ -118,6 +118,10 @@ def totals(sh, beat=None):
     return {d: float(sum(v for k, v in sh.items() if k[1] == d and beat in (None, k[0]))) for d in "HSE"}
 
 
+def runs_n(n):
+    return f"{b_n(n)} run{'' if n == 1 else 's'}"
+
+
 def bar(tot):
     al = sum(tot.values())
     spans = "".join(f'<span class="{d}" style="width:{100 * tot[d] / al}%"></span>' for d in "HSE" if tot[d])
@@ -198,7 +202,7 @@ def ungrouped(h):
     out = ""
     for method, name in METHODS.items():
         none = h[(h["method"] == method) & (h["status"] == "none")]
-        out += f"<h3>{name}: {len(none)} runs</h3>"
+        out += f"<h3>{name}: {runs_n(len(none))}</h3>"
         for reason in (r for r in REASONS if (none["reason"] == r).any()):
             rows = none[none["reason"] == reason].sort_values("run_date")
             out += (f'<div class="scroll" tabindex="0" role="region" aria-label="{name}: {REASONS[reason].lower()}"><table class="why"><caption>{REASONS[reason]}, {len(rows)}</caption><thead><tr><th scope="col">Run</th><th scope="col">Time</th><th scope="col">Target</th><th scope="col">Why it fits no type of change</th></tr></thead><tbody>'
@@ -231,7 +235,7 @@ def flow(tab, label):
             ya, yc, xm = lo[a], ro[c], (x0 + x1) / 2
             lo[a] += t
             ro[c] += t
-            tip = f"Current {WORD[a].lower()}, proposed {WORD[c].lower()}: {b_n(v)} runs, {whole(v, total)}"
+            tip = f"Current {WORD[a].lower()}, proposed {WORD[c].lower()}: {runs_n(v)}, {whole(v, total)}"
             bands += (f'<path class="band {a}" d="M{x0},{ya:.1f}C{xm},{ya:.1f} {xm},{yc:.1f} {x1},{yc:.1f}'
                       f'V{yc + t:.1f}C{xm},{yc + t:.1f} {xm},{ya + t:.1f} {x0},{ya + t:.1f}Z"><title>{tip}</title></path>')
     for side, ys, sums, x in (("Current", left, tab.sum(axis=1), L), ("Proposed", right, tab.sum(axis=0), W - R - NW)):
@@ -241,7 +245,7 @@ def flow(tab, label):
                 continue
             hgt = v * k
             tx, anchor = (x - 8, "end") if side == "Current" else (x + NW + 8, "start")
-            nodes += (f'<rect class="node {d}" x="{x}" y="{y:.1f}" width="{NW}" height="{max(hgt, 2):.1f}" rx="3"><title>{side} {WORD[d].lower()}: {b_n(v)} runs</title></rect>'
+            nodes += (f'<rect class="node {d}" x="{x}" y="{y:.1f}" width="{NW}" height="{max(hgt, 2):.1f}" rx="3"><title>{side} {WORD[d].lower()}: {runs_n(v)}</title></rect>'
                       f'<text x="{tx}" y="{y + hgt / 2 + 5:.1f}" text-anchor="{anchor}"><tspan class="lab">{side}: {WORD[d].lower()}</tspan> {b_n(v)} · {whole(v, total)}</text>')
     return (f'<div class="scroll" tabindex="0" role="region" aria-label="{label}, flow chart"><svg class="flow" viewBox="0 0 {W} {H}" role="img" aria-label="{label}: how each run\'s target moved under the current method (left) and the proposed method (right). The table below gives the same numbers.">'
             f'{bands}{nodes}</svg></div>')
