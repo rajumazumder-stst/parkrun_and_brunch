@@ -247,6 +247,23 @@ print to the terminal). No token or network credential is needed. Diagnostics:
 `repo/scripts/` if they differ, so a script edit goes live one push + one
 refresh later (or immediately via a manual `scripts/parkrun_refresh.sh` run).
 
+### One-off holiday refreshes (26 Dec 2026, 2 Jan 2027) — remove after 2 Jan
+
+A third, **temporary** agent, `com.raju.parkrun-refresh-holidays`, runs the
+same refresh (`parkrun_autorefresh.sh scheduled`) at **07:00 on Sat 26 Dec
+2026 and Sat 2 Jan 2027**, so the Saturday targets include the Christmas Day
+and New Year's Day parkruns before that morning's run. Added 23 Dec 2026.
+It is not in the repo: the plist lives only at
+`~/Library/LaunchAgents/com.raju.parkrun-refresh-holidays.plist`. Its
+calendar entries recur every year, so the command checks the date and runs
+only on those two days, logging "skipped" otherwise. Remove it once 2 Jan
+2027 has passed:
+
+```bash
+launchctl bootout gui/$(id -u)/com.raju.parkrun-refresh-holidays \
+  && rm ~/Library/LaunchAgents/com.raju.parkrun-refresh-holidays.plist
+```
+
 ### Working-copy sync (`scripts/sync_working_copy.sh`)
 
 The refresh commits and pushes from its **own** clone under
