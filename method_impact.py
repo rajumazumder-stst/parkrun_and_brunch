@@ -10,7 +10,13 @@ only so this comparison can be shown, and everything rendered here is
 labelled old-against-new for that reason — a column headed `Old winner` is
 self-describing in a way a view named `_legacy` is not.
 
-**With no labels written every occasion must read `Unchanged`.** That was the
+**Since 23 Dec 2026 the current side is also a different target method**
+(M5: 2nd/4th-best of the latest 13 runs in 182 days), so a change here mixes
+the method switch with the labels' effect — read it as old against current,
+not as the labels alone.
+
+**With no labels written every occasion must read `Unchanged`** (true only
+before the M5 switch). That was the
 zero-label equivalence check as a live page. It is spent — the confirmed buggy
 labels ended it, which is what this page now exists to show.
 """
@@ -104,6 +110,12 @@ def render_impact(version: str) -> None:
             "```"
         )
         return
+    st.warning(
+        "Since 23 Dec 2026 the current method is also a new target (M5: the "
+        "2nd/4th-best midpoint of the latest 13 runs in 182 days), so what "
+        "changed here is the method switch and the labels together, not the "
+        "labels alone."
+    )
 
     new, legacy = load_new(version), load_legacy(version)
     for df in (new, legacy):

@@ -545,8 +545,9 @@ Asked 2 Nov 2026. This one is about **duplication**, not data safety. Tab 2's
 *Current form targets* reads `current_targets`, and tab 4's *Form — target
 time by Saturday* reads `v_saturday_targets`. Could they read one thing?
 
-**What each is.** They use the same formula: the median of same-mode
-`time_seconds` over `[date − 91, date − 1]`, with no handicap bridge.
+**What each is.** They use the same formula: M5 since 23 Dec 2026 (the
+2nd/4th-best midpoint of the latest 13 same-mode runs in `[date − 182,
+date − 1]`; the 91-day median before), with no handicap bridge.
 
 | | `current_targets` (table) | `v_saturday_targets` (view) |
 |---|---|---|
@@ -567,9 +568,10 @@ date, and on that date the table and a live computation agree unless something
 was relabelled since the refresh.
 
 **The target arithmetic is written out three times:** `v_head_to_head`'s
-`win` CTE, `v_saturday_targets` and `update_current_targets`. Two of those
-are tied to `TARGET_WINDOW_DAYS`, but the median, the mode filter and the
-window bounds are each copied by hand.
+`win` CTE, `v_saturday_targets` and `update_current_targets`. Since the M5
+switch (23 Dec 2026) all three build the target from the shared
+`latest_runs_sql` / `pair_mid_sql` fragments; the mode filter and the window
+bounds are still copied by hand.
 
 | Option | For | Against |
 |---|---|---|

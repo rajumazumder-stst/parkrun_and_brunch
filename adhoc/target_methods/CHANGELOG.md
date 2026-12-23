@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23
+- **The app now uses M5** (agreed by George and Duncan). `v_head_to_head`
+  reproduces M5 with its handicaps, so `check_m0` became `check_app` and checks
+  M5 (463 rows, 219 head-to-heads, row for row). The database now holds M5's
+  handicaps, so M0 gets the pre-switch ones as an override (George 13%,
+  Duncan 15%) and still means the old method: 82 / 97 / 39 to 5 Dec, as before.
+  `build_proposal.py` pins the old handicaps the same way. Its handicap section
+  reads the database's `method`, now `agreed` for Duncan, so a rebuilt page would
+  drop his "(placeholder)" note; the published page is not rebuilt.
+
 ## 2026-12-13
 - **Target tree page rebuilt** around beat or missed the target, then harder,
   same or easier, then when each change occurs, for 1 to 13 runs. M0's changes

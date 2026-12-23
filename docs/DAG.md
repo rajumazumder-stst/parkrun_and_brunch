@@ -186,8 +186,8 @@ flowchart LR
 
 Left out to keep the paths readable: `events` and `athletes` are joined almost
 everywhere for names and coordinates, and `results` is also read directly by
-tabs 5 and 6. `current_targets` is computed by the refresh from the same
-91-day window, and `course_difficulty` is an estimator feature (diagram 2);
+tabs 5 and 6. `current_targets` is computed by the refresh with the same
+M5 target, and `course_difficulty` is an estimator feature (diagram 2);
 `buggy_handicap` is set by hand.
 
 Every table above ships in `data/parkrun_snapshot.duckdb`, which the hosted

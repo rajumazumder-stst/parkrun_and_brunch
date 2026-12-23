@@ -156,10 +156,11 @@ def unchanged_share(trend):
 def main() -> None:
     b.self_check()
     runs, series, parts, app, handicap = b.load(b.resolve_db())
+    handicap = b.method_handicap(OLD, handicap, runs)   # the old method's, now the DB holds M5's
     hc = {OLD: handicap, NEW: b.method_handicap(NEW, handicap, runs)}
     tg = {m: b.targets(parts, series, hc[m], b.RULES[m]) for m in (OLD, NEW)}
     h2h = {m: b.rank(t) for m, t in tg.items()}
-    b.check_m0(h2h[OLD], app)
+    b.check_app(h2h[NEW], app)
     occ = {m: b._occ(h) for m, h in h2h.items()}
     assert occ[OLD].keys() == occ[NEW].keys()          # every head-to-head ranked under both
     vs = b.verdicts(occ[OLD], occ[NEW])

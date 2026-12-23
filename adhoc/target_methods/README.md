@@ -80,7 +80,7 @@ shows only in the real data. The buggy figures rest on 26 contests.
   this one has no runs, with each method's own window), the demote rule, the
   rounding of `pct_diff` and the standard competition ranking are the app's.
   M0 is reproduced row for row against `v_head_to_head` before anything is
-  compared (`check_m0`). The script stops if that fails.
+  compared (`check_m0`; since the app moved to M5 on 23 Dec 2026, `check_app` checks M5 instead, and M0 keeps the pre-switch handicaps). The script stops if that fails.
 - **The buggy floor** (M6, M7, M8) is the same bridge, also taken when a buggy
   run has fewer than 5 buggy runs in its window and some regular ones. With no
   regular runs, the buggy target stands. It applies to buggy runs only: a

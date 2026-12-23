@@ -73,9 +73,11 @@ across seventy sequential refits.
 `log(time ÷ median of his non-buggy times over the previous 91 days)`,
 excluding the day itself.
 
-91 days is `TARGET_WINDOW_DAYS`, matched to the head-to-head's form window on
-purpose: "slow" should mean the same thing in the estimator as it does in the
-app. It is defined once, in `parkrun_core.py` — a module with no third-party
+91 days is `TARGET_WINDOW_DAYS`. It was matched to the head-to-head's form
+window on purpose, so "slow" meant the same in the estimator as in the app;
+when the head-to-head moved to M5 (latest 13 runs in 182 days, 23 Dec 2026)
+it was kept at 91 so the switch did not change a feature the fitted model
+depends on. It is defined once, in `parkrun_core.py` — a module with no third-party
 imports, which is what lets the pipeline, the app and this all read the same
 integer.
 
@@ -213,7 +215,7 @@ sample — and it is now the only mechanism that would catch a change in habit.
 | `BASE_MIN_EVENT_RUNS` | 2 | prior runs at a course before it can be a baseline |
 | `BASE_MIN_WINDOW_RUNS` | 8 | runs needed for the ±182d fallback baseline |
 | `BASE_WINDOW_DAYS` | 182 | that fallback's half-width |
-| `TARGET_WINDOW_DAYS` | 91 | form window; matched to the head-to-head's |
+| `TARGET_WINDOW_DAYS` | 91 | form window; the head-to-head's until its M5 switch (23 Dec 2026) |
 | `EVENT_RATE_PRIOR` | 3 | pseudo-runs of shrinkage on the per-event share |
 | `L2` | 1.0 | ridge penalty on the slopes; **never the intercept** |
 | `HALF_LIVES_MONTHS` | 3…36, None | the tuning sweep |

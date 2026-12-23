@@ -44,12 +44,29 @@ ATHLETE_IDS = list(ATHLETE_NAMES)
 BUGGY_ATHLETES = {3087156: "George", 5462426: "Duncan"}
 BUGGY_ATHLETE_IDS = tuple(BUGGY_ATHLETES)
 
-# --- the form window --------------------------------------------------------
-# Head-to-head target, v_saturday_targets, current_targets, the app's
-# "runs in window" popover, and the estimator's form residual all use this one
-# number. They must agree: the popover exists to show *which runs made the
-# target*, so a drift between them would list a different window than the
-# median was actually taken over — and it would look right.
+# --- the head-to-head target (M5, since 23 Dec 2026) --------------------------
+# The midpoint of the 2nd and 4th-best of the latest TARGET_RUNS same-mode runs
+# in the TARGET_LOOKBACK_DAYS before the race (adhoc/target_methods). The
+# head-to-head, v_saturday_targets, current_targets and the app's "runs behind
+# the target" popover all use these two numbers. They must agree: the popover
+# exists to show *which runs made the target*, so a drift between them would
+# list different runs from the ones the target was taken over — and it would
+# look right.
+TARGET_LOOKBACK_DAYS = 182
+TARGET_RUNS = 13
+
+
+def pair_ranks(n: int) -> tuple[int, int]:
+    """0-based ranks (fastest = 0) whose midpoint is the M5 target from n runs:
+    2nd and 4th-best; 2nd and 3rd with 3; best and 2nd with 2; the run with 1.
+    parkrun_pipeline.pair_mid_sql is the SQL twin (tests assert they agree)."""
+    b = min(3, n - 1)
+    return max(0, min(1, b - 1)), b
+
+# --- the estimator's form window -----------------------------------------------
+# The buggy estimator's form residual: log(time / median of the non-buggy runs
+# in the 91 days before). It was the head-to-head window too until the switch to
+# M5 on 23 Dec 2026, and is kept at 91 so the switch did not retrain the model.
 TARGET_WINDOW_DAYS = 91
 
 # --- label provenance -------------------------------------------------------

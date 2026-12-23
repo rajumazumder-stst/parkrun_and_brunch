@@ -9,8 +9,10 @@ else the committed snapshot), read-only. Writes `output/target_methods.html`
 
 Everything except the target is the app's own arithmetic, re-done in pandas so
 each target can carry its working: the handicap bridge, the demote rule,
-pct_diff rounded to 2 dp and standard competition ranking. M0 must reproduce
-`v_head_to_head` row for row before any comparison is trusted (`check_m0`).
+pct_diff rounded to 2 dp and standard competition ranking. Since the app moved
+to M5 (23 Dec 2026), M5 must reproduce `v_head_to_head` row for row before any
+comparison is trusted (`check_app`); M0 keeps the pre-switch handicaps
+(George 13%, Duncan 15%) so it still means the old method.
 """
 from __future__ import annotations
 
@@ -55,6 +57,9 @@ BUGGY_FLOOR = 5   # M6-M8: fewer buggy runs than this -> bridge from the regular
 # M8's own handicaps, measured 10 Dec 2026 from each runner's first buggy run on (README);
 # every other method keeps the database's buggy_handicap.
 HANDICAP_OVERRIDE = {m: {"George": 0.12, "Duncan": 0.05} for m in ("M5", "M8")}
+# The app's handicaps before the M5 switch, so M0 stays the old method now the
+# database holds M5's.
+HANDICAP_OVERRIDE["M0"] = {"George": 0.13, "Duncan": 0.15}
 
 METHODS = {
     "M0": "Current — 91-day median",
@@ -237,7 +242,8 @@ def self_check() -> None:
     assert RULES["M8"](many, d21)[:2] == RULES["M5"](many, d21)[:2] and FLOOR["M8"] == BUGGY_FLOOR
     rn = pd.DataFrame({"athlete_name": ["George", "Raju", "Duncan"], "athlete_id": [7, 8, 9]})
     assert method_handicap("M8", {7: 0.13, 8: 0.15, 9: 0.15}, rn) == {7: 0.12, 8: 0.15, 9: 0.05}
-    assert method_handicap("M0", {7: 0.13}, rn) == {7: 0.13}
+    assert method_handicap("M0", {7: 0.12, 8: 0.15, 9: 0.05}, rn) == {7: 0.13, 8: 0.15, 9: 0.15}   # pre-M5 values
+    assert method_handicap("M6", {7: 0.13}, rn) == {7: 0.13}
     assert HANDICAP_OVERRIDE["M5"] == HANDICAP_OVERRIDE["M8"]
     assert pair_mid([1300, 1200, 1250], 1, 3) == 1275                      # 3 runs: 2nd and 3rd
     assert pair_mid([1300, 1200], 1, 3) == 1250                            # 2 runs: best and 2nd
@@ -301,9 +307,9 @@ def rank(tg: pd.DataFrame) -> pd.DataFrame:
     return v
 
 
-def check_m0(m0_h2h: pd.DataFrame, app: pd.DataFrame) -> None:
+def check_app(m5_h2h: pd.DataFrame, app: pd.DataFrame) -> None:
     k = ["event_id", "run_date", "athlete_id"]
-    m = m0_h2h.merge(app, on=k, how="outer", suffixes=("", "_app"), indicator=True)
+    m = m5_h2h.merge(app, on=k, how="outer", suffixes=("", "_app"), indicator=True)
     assert (m["_merge"] == "both").all(), m[m["_merge"] != "both"][k + ["_merge"]]
     assert np.allclose(m["target_seconds"], m["target_seconds_app"])
     assert (m["pct_diff"] - m["pct_diff_app"]).abs().max() < 0.005
@@ -918,9 +924,9 @@ def main() -> None:
     hc = {m: method_handicap(m, handicap, runs) for m in METHODS}
     tg = {m: targets(parts, series, hc[m], r, FLOOR.get(m, 0)) for m, r in RULES.items()}
     h2h = {m: rank(t) for m, t in tg.items()}
-    check_m0(h2h["M0"], app)
+    check_app(h2h["M5"], app)
     data_to = _day(runs["run_date"].max())
-    print(f"data to {data_to}; M0 reproduces v_head_to_head: {len(app)} rows, "
+    print(f"data to {data_to}; M5 reproduces v_head_to_head: {len(app)} rows, "
           f"{app.groupby(['event_id', 'run_date']).ngroups} head-to-heads")
     occ = {m: _occ(h) for m, h in h2h.items()}
     vs = {m: verdicts(occ["M0"], occ[m]) for m in METHODS if m != "M0"}

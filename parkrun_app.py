@@ -45,7 +45,7 @@ from estimator_tab import render_estimates
 from h2h_streaks import render_streak_heatmap
 from milestone_matrix import render_milestone_matrix
 from venue_matrix import render_venue_matrix
-from parkrun_core import TARGET_WINDOW_DAYS
+from parkrun_core import TARGET_LOOKBACK_DAYS, TARGET_RUNS, pair_ranks
 from parkrun_ui import (  # shared with label_impact.py — see that module
     ATHLETE_COLORS,
     BUGGY_GLYPH,
@@ -293,9 +293,10 @@ def load_targets(version) -> pd.DataFrame:
 
 @st.cache_data(show_spinner=False)
 def load_target_window_runs(version) -> pd.DataFrame:
-    """The individual runs behind each athlete's current-form target: their runs
-    in the window [latest refresh_date − 91, − 1] (the same window the target
-    median is taken over). Drives the per-athlete 'runs in window' popover."""
+    """The individual runs behind each athlete's current-form target: their
+    latest TARGET_RUNS runs of each mode in [latest refresh_date − 182, − 1],
+    the runs the M5 target is taken over (same-day tie-break as the pipeline's
+    latest_runs_sql). Drives the per-athlete 'runs behind the target' popover."""
     df = _read_sql(
         f"""
         WITH latest AS (SELECT max(refresh_date) AS d FROM parkrun.current_targets)
@@ -305,7 +306,11 @@ def load_target_window_runs(version) -> pd.DataFrame:
         JOIN parkrun.athletes a USING (athlete_id)
         JOIN parkrun.events e USING (event_id)
         CROSS JOIN latest
-        WHERE r.run_date BETWEEN latest.d - {TARGET_WINDOW_DAYS} AND latest.d - 1
+        WHERE r.run_date BETWEEN latest.d - {TARGET_LOOKBACK_DAYS} AND latest.d - 1
+          AND r.time_seconds IS NOT NULL
+        QUALIFY row_number() OVER (PARTITION BY r.athlete_id, r.mode
+                                   ORDER BY r.run_date DESC, r.time_seconds DESC)
+                <= {TARGET_RUNS}
         ORDER BY a.athlete_name, r.run_date DESC
         """
     )
@@ -344,8 +349,8 @@ def load_personal_bests(version, runs_filter: str = "all") -> pd.DataFrame:
     same fixed-height helpers. It ranks by date DESC — a same-day double breaks
     to the faster of the two, which is the one that would be quoted anyway.
 
-    Note the 3-month window is *calendar* months, so it is a day or two wider
-    than the 91-day form-target window used by the head-to-head — these answer
+    Note the 3-month window is *calendar* months, not the head-to-head
+    target's look-back (the latest 13 runs in 182 days) — these answer
     different questions (best single run vs. baseline for a contest)."""
     # The one interpolation is a fixed SQL fragment chosen by key, never text
     # from the page.
@@ -517,11 +522,11 @@ def _render_window_runs(runs: pd.DataFrame, athlete_name: str) -> None:
     """One table of an athlete's target-window runs (date desc), covering BOTH
     modes, with the run(s) that set each mode's target highlighted.
 
-    One box per athlete rather than one per target: the window is a single span
-    of that athlete's running, and splitting it into two tables made you open
-    two popovers to see one 91-day period. The highlight is computed PER MODE,
-    though — each target is the median of its own runs, so a single highlighted
-    pair would misrepresent which runs set which target.
+    One box per athlete rather than one per target: splitting it into two
+    tables made you open two popovers to see one stretch of running. The
+    highlight is computed PER MODE, though — each target is the midpoint of its
+    own runs' 2nd and 4th-best, so a single highlighted pair would misrepresent
+    which runs set which target.
     """
     g = (
         runs[runs["athlete_name"] == athlete_name]
@@ -537,17 +542,16 @@ def _render_window_runs(runs: pd.DataFrame, athlete_name: str) -> None:
         [(m, g[g["mode"] == m]) for m in ("nonbuggy", "buggy")] if has_modes
         else [(None, g)]
     )
-    # Median by *time* within each mode: the middle 1 (odd) or 2 (even) rows.
-    # Colour-coded by mode — two targets, two highlights, so the reader can see
-    # at a glance which runs produced which number.
+    # The pair by *time* within each mode whose midpoint is the target: the
+    # 2nd and 4th-best, fewer runs per pair_ranks. Colour-coded by mode — two
+    # targets, two highlights, so the reader can see at a glance which runs
+    # produced which number.
     med: dict[int, str] = {}
     for m, sub in groups:
         if sub.empty:
             continue
-        by_time = sub["time_seconds"].sort_values().index.tolist()
-        n_ = len(by_time)
-        idx = ({by_time[n_ // 2]} if n_ % 2
-               else {by_time[n_ // 2 - 1], by_time[n_ // 2]})
+        by_time = sub["time_seconds"].sort_values(kind="stable").index.tolist()
+        idx = {by_time[k] for k in pair_ranks(len(by_time))}
         style = HL_BUGGY if m == "buggy" else HL_REGULAR
         med.update({i: style for i in idx})
 
@@ -579,14 +583,14 @@ def _render_window_runs(runs: pd.DataFrame, athlete_name: str) -> None:
             for m, sub in groups if not sub.empty
         )
         st.caption(
-            f"{counts}. Highlighted = the run(s) whose time **is** that "
-            f"target — 🟨 {REGULAR_LABEL}, 🟦 {BUGGY_GLYPH} (the median, or "
-            f"the two averaged for an even count)."
+            f"{counts}. Highlighted = the two runs averaged for that target "
+            f"— 🟨 {REGULAR_LABEL}, 🟦 {BUGGY_GLYPH} (the 2nd and 4th-best; "
+            f"with fewer than 4 runs, the nearest pair, or the one run)."
         )
     else:
-        n_ = len(g)
-        kind = ("median (= the target)" if n_ % 2
-                else "the two runs averaged for the target")
+        kind = ("the run that is the target" if len(g) == 1
+                else "the two runs averaged for the target (the 2nd and "
+                     "4th-best; with fewer than 4 runs, the nearest pair)")
         st.caption(f"🟨 Highlighted = {kind}.")
 
 
@@ -767,7 +771,7 @@ def render_personal_bests(pb: pd.DataFrame, order: list[str],
 def _gap_filled_saturdays(sat: pd.DataFrame) -> pd.DataFrame:
     """Reindex each athlete's target series onto every Saturday between *their
     own* first and last target — inserting NaN where a Saturday has no target so
-    the line *breaks* across a >91-day inactivity gap rather than bridging it.
+    the line *breaks* across a >182-day inactivity gap rather than bridging it.
 
     Reindexing per athlete (not the global span) means each trace's x-extent is
     only where that athlete actually has data — no leading/trailing NaN padding —
@@ -1373,8 +1377,11 @@ with tab2:
     of them actually ran that day. That is exactly why the head-to-head exists: we
     don't compare raw finish times, we compare **performance against recent form**:
 
-    1. Each runner's **target** is the *median* of their times over the **91 days
-       before** the event (needs at least one run in that window).
+    1. Each runner's **target** is a good day, not a typical one: line up their
+       **latest 13 runs** in the **182 days before** the event, fastest first,
+       and take the midpoint of the **2nd and 4th-best**. With fewer runs: 3
+       runs use the 2nd and 3rd, 2 the best and 2nd, 1 that run (it needs at
+       least one run in those 182 days).
     2. We take the **% difference** between their actual time and that target.
     3. Whoever beat their own form by the most comes **1st** (ties share a place).
 
@@ -1383,15 +1390,18 @@ with tab2:
     **Running with a buggy** 🛒 — George and Duncan sometimes run pushing one, which
     costs them time parkrun records nothing about. So each of them has **two**
     targets: one for their runs with the buggy and one for without, and a run is
-    always compared against the matching kind. The target is a median, so a few
-    slow buggy runs barely move it — pooling the two would judge a buggy run
-    against a time it cannot hit, and flatter the ordinary runs a little.
+    always compared against the matching kind — pooling the two would judge a
+    buggy run against a time it cannot hit, and flatter the ordinary runs.
 
-    When someone has no runs of the right kind in the 91 days before a race, we
-    bridge from the other kind using their buggy **handicap**. George's handicap
-    is measured from his own runs; Duncan has too few buggy runs to measure one,
-    so his is a placeholder. Either way the table says when a target was bridged,
-    because a bridged target is an estimate rather than a measurement.
+    When someone has no runs of the right kind in the 182 days before a race, we
+    bridge from the other kind using their buggy **handicap**: George 12%,
+    Duncan 5%. George's is measured from his own runs; Duncan's was agreed
+    with him, since his runs do not pin one down. Either way the table says
+    when a target was bridged, because a bridged target is an estimate rather
+    than a measurement.
+
+    This method replaced the median of the last 91 days on 23 Dec 2026, and
+    every head-to-head back to 2017 was recalculated with it.
 
     **Labels can be estimates too** — where a run has not been confirmed by the
     runner, we work it out from the run itself, and correct it when it turns out
@@ -1403,10 +1413,10 @@ with tab2:
 
     if section("Current form targets", "t2_targets"):
         st.caption(
-            "What each of them would be expected to run today: the median of "
-            "their times over the last 91 days. This is the number a "
-            "head-to-head is scored against. Open the popover to see the runs "
-            "behind it."
+            "Each of them on a good day: the midpoint of the 2nd and 4th-best "
+            "of their latest 13 runs in the last 182 days. This is the number "
+            "a head-to-head is scored against. Open the popover to see the "
+            "runs behind it."
         )
         if targets.empty:
             st.info("No current targets yet — run a refresh.")
@@ -1450,24 +1460,23 @@ with tab2:
                         unsafe_allow_html=True,
                     )
 
-                    # ONE popover per athlete, covering the whole window: it is a
-                    # single 91-day span of their running, and a box per target
-                    # meant opening two to see one period.
+                    # ONE popover per athlete, covering both targets' runs: a box
+                    # per target meant opening two to see one stretch of running.
                     if shown:
                         st.markdown(
                             f"<div style='height:{TGT_GAP}'></div>",
                             unsafe_allow_html=True,
                         )
                         total = len(target_runs[target_runs["athlete_name"] == name])
-                        with closable_popover(f"{fmt_n(total)} runs in window",
+                        with closable_popover(f"{fmt_n(total)} runs behind it",
                                               key=f"t2_runs_{name}",
                                               width="stretch"):
                             st.markdown(
-                                f"**{name} — {fmt_n(total)} runs in the 91-day window**"
+                                f"**{name} — the {fmt_n(total)} runs behind the target**"
                             )
                             _render_window_runs(target_runs, name)
                     else:
-                        st.caption("No runs in the last 91 days.")
+                        st.caption("No runs in the last 182 days.")
 
     st.divider()
     if section("Latest head-to-head", "t2_latest"):
@@ -1812,9 +1821,10 @@ with tab3:
 with tab4:
     st.header("📈 Target time by Saturday")
     st.caption(
-        "Each runner's form target on every Saturday — the median of their "
-        "times over the 91 days before it, which is the same target a "
-        "head-to-head is scored against. Lower is faster, and a break in "
+        "Each runner's form target on every Saturday — the midpoint of the "
+        "2nd and 4th-best of their latest 13 runs in the 182 days before it, "
+        "the same target a head-to-head is scored against (back to 2017, "
+        "though it was introduced on 23 Dec 2026). Lower is faster, and a break in "
         "the line is a Saturday with no runs behind it."
     )
     sat = load_saturday_targets(_ver)
@@ -1877,7 +1887,7 @@ with tab4:
                 st.caption(
                     f"A dotted line is the target for runs **with the "
                     f"buggy** {BUGGY_GLYPH}. Where a runner has both, they "
-                    f"had runs of each kind in the same 91-day window."
+                    f"had runs of each kind in the same 182 days."
                 )
             # y-axis tick labels as mm:ss at 2-minute steps; autorange on both axes
             # so hiding an athlete via the legend rescales to those still shown.

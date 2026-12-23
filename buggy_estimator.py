@@ -54,9 +54,9 @@ BASE_MIN_WINDOW_RUNS = 8
 BASE_WINDOW_DAYS = 182
 
 # --- features ---------------------------------------------------------------
-# TARGET_WINDOW_DAYS is imported above, not restated: the estimator judges
-# "slow" on the same window the head-to-head does, and one definition is the
-# only way that stays true.
+# TARGET_WINDOW_DAYS is imported above, not restated. It was the head-to-head's
+# window too until that moved to M5 on 23 Dec 2026; it stays 91 here so the
+# switch did not change a feature the fitted model depends on.
 EVENT_RATE_PRIOR = 3.0     # pseudo-runs of shrinkage on the per-event share
 
 FEATURES = ["excess", "form_resid", "course_diff", "event_buggy_share"]
@@ -189,8 +189,8 @@ def add_baselines(df: pd.DataFrame) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 def _form_residual(row, history: pd.DataFrame) -> float:
     """log(time / median of the athlete's NON-buggy times in the 91 days
-    before). The same window and the same mode split the head-to-head judges
-    on, so "slow" means here what it means there."""
+    before). The old head-to-head window and mode split; kept at 91 days when
+    the head-to-head moved to M5, so the fitted model was not disturbed."""
     w = history[
         (history.run_date >= row.run_date - pd.Timedelta(days=TARGET_WINDOW_DAYS))
         & (history.run_date <= row.run_date - pd.Timedelta(days=1))

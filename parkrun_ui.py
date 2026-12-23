@@ -593,10 +593,10 @@ def _victory_fig(rows: pd.DataFrame) -> go.Figure:
 # What each target_basis means, in words. A buggy run can no longer carry a
 # plain 'nonbuggy' basis, so never test for that combination.
 BASIS_NOTE = {
-    "nonbuggy+handicap": ("had no buggy runs in the 91-day window, so their "
+    "nonbuggy+handicap": ("had no buggy runs in the 182 days before, so their "
                           "target is their **regular** form **+ the buggy "
                           "handicap**"),
-    "buggy-handicap": ("had no regular runs in the 91-day window, so their "
+    "buggy-handicap": ("had no regular runs in the 182 days before, so their "
                        "target is their with-buggy form **÷ the buggy "
                        "handicap**"),
 }
