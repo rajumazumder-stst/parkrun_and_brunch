@@ -10,6 +10,8 @@ root (pytest is a dev tool, deliberately not in requirements.txt).
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -252,16 +254,17 @@ class TestFit:
 # --------------------------------------------------------------------------- #
 class TestContracts:
     def test_the_form_window_has_exactly_one_definition(self):
-        """The estimator judges "slow" on the same window the head-to-head
-        does. This used to be two literals kept in step by reading the
-        pipeline's source text; parkrun_core now holds the only copy, and this
-        asserts nobody has reintroduced a second."""
+        """The estimator's form window and the head-to-head target's look-back
+        and run count each have one definition, in parkrun_core. These used to
+        be literals kept in step by reading the pipeline's source text; this
+        asserts nobody has reintroduced a second copy."""
         import parkrun_core
 
         assert be.TARGET_WINDOW_DAYS is parkrun_core.TARGET_WINDOW_DAYS
         for mod in ("parkrun_pipeline.py", "buggy_estimator.py", "parkrun_app.py"):
             src = (parkrun_core.REPO / mod).read_text()
-            assert "TARGET_WINDOW_DAYS = 91" not in src, f"{mod} redefines it"
+            for const in ("TARGET_WINDOW_DAYS", "TARGET_LOOKBACK_DAYS", "TARGET_RUNS"):
+                assert not re.search(rf"^{const} = \d", src, re.M), f"{mod} redefines {const}"
 
     def test_every_feature_is_produced_by_build_features(self):
         """FEATURES is the contract between build_features, the fit and the

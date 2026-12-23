@@ -1,0 +1,59 @@
+"""The M5 head-to-head target: the SQL fragments against the Python rule.
+
+The pipeline computes the target in DuckDB (pair_mid_sql over latest_runs_sql)
+and the app highlights the runs behind it in pandas (parkrun_core.pair_ranks).
+Two copies of one rule, so this asserts they agree, run against an in-memory
+DuckDB like the calendar's parity check.
+"""
+
+from __future__ import annotations
+
+import duckdb
+import pytest
+
+import parkrun_pipeline as pp
+from parkrun_core import TARGET_RUNS, pair_ranks
+
+
+@pytest.mark.parametrize("n,expected", [(1, (0, 0)), (2, (0, 1)), (3, (1, 2)),
+                                        (4, (1, 3)), (13, (1, 3))])
+def test_pair_ranks_fallbacks(n, expected):
+    """2nd/4th-best; 3 runs 2nd/3rd; 2 best/2nd; 1 that run."""
+    assert pair_ranks(n) == expected
+
+
+@pytest.mark.parametrize("n", range(1, 16))
+def test_sql_target_matches_pair_ranks(n):
+    # Times deliberately not in date order, so sorting is exercised.
+    times = [1300 + (k * 37) % 101 for k in range(n)]
+    con = duckdb.connect()
+    con.execute("CREATE TABLE r (d INTEGER, t DOUBLE)")
+    con.executemany("INSERT INTO r VALUES (?, ?)", list(enumerate(times)))
+    got = con.execute(
+        f"SELECT {pp.pair_mid_sql('l')} FROM "
+        f"(SELECT {pp.latest_runs_sql('t', 'd')} AS l FROM r)"
+    ).fetchone()[0]
+    kept = sorted(times[-TARGET_RUNS:])          # the latest 13, by date
+    a, b = pair_ranks(len(kept))
+    assert got == pytest.approx((kept[a] + kept[b]) / 2)
+
+
+def test_no_runs_gives_null_not_zero():
+    con = duckdb.connect()
+    con.execute("CREATE TABLE r (d INTEGER, t DOUBLE)")
+    l, target = con.execute(
+        f"SELECT l, {pp.pair_mid_sql('l')} FROM "
+        f"(SELECT {pp.latest_runs_sql('t', 'd')} AS l FROM r)"
+    ).fetchone()
+    assert l is None and target is None
+
+
+def test_same_day_double_keeps_the_slower_at_the_cut():
+    """The adhoc rule sorts by date then time and takes the last 13, so when
+    the cut splits a same-day double, the faster of the two is dropped."""
+    con = duckdb.connect()
+    con.execute("CREATE TABLE r (d INTEGER, t DOUBLE)")
+    rows = [(0, 1000.0), (0, 1500.0)] + [(d, 1400.0) for d in range(1, 13)]
+    con.executemany("INSERT INTO r VALUES (?, ?)", rows)
+    l = con.execute(f"SELECT {pp.latest_runs_sql('t', 'd')} FROM r").fetchone()[0]
+    assert len(l) == TARGET_RUNS and 1000.0 not in l and 1500.0 in l

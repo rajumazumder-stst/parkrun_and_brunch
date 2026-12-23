@@ -152,8 +152,9 @@ suite checks against the committed snapshot.
   interacts with `build_snapshot` needs working out.
 - **Legacy and dev-only views** (`v_head_to_head_legacy`) are built by
   `ensure_legacy_views` for the dev DB only: keep outside dbt, or a dev target?
-- **One-implementation rules.** The 91-day window lives once in
-  `parkrun_core.py` and is formatted into the SQL. A dbt `var` would be a
+- **One-implementation rules.** The target's look-back and run count
+  (`TARGET_LOOKBACK_DAYS`, `TARGET_RUNS`) live once in `parkrun_core.py` and
+  are formatted into the SQL, through `latest_runs_sql` / `pair_mid_sql`. A dbt `var` would be a
   second definition unless it is read from there.
 - **Deploy.** Streamlit Cloud installs `requirements.txt`; dbt is a pipeline
   dependency, so it belongs in the pipeline section, like `scipy`.

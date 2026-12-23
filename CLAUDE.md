@@ -292,6 +292,26 @@ where they differ from the original brief, **the spec wins**.
   phone, where the title breaks after "parkrun" and its font shrinks to fit.
   An already-installed shortcut keeps the old icon and name until it is
   removed and re-added.
+- ✅ **Head-to-head target is M5** (built and merged 23 Dec 2026, live from that night's manual refresh). The target moved from the
+  median of the same-mode runs in the 91 days before to **the midpoint of the
+  2nd and 4th-best of the latest 13 same-mode runs in the 182 days before**
+  (3 runs: 2nd and 3rd · 2: best and 2nd · 1: that run), with handicaps
+  **George 12% (`measured`), Duncan 5% (`agreed`)**, the method proposed to
+  George and Duncan on the "Targets from your good days" page
+  (`adhoc/target_methods`) and agreed by both. Every head-to-head back to 2017
+  is recalculated (views); `current_targets` rows before 23 Dec 2026 keep the
+  old median and are **not** recomputed — the date is the boundary, there is
+  no method column. M5 was chosen knowing the fairness review's caveats (buggy
+  runs win 55–62% where 45–46% is fair; a weekly runner beats a 3-weekly one
+  39–41%), which M6/M7 would have fixed — do not re-propose them. Duncan's 5% is
+  `agreed`, not `measured`: his estimates disagree on sign (raw +6.7%,
+  same-course −0.1%), which fails `buggy_handicap.py`'s bar. The SQL is
+  `pair_mid_sql` / `latest_runs_sql` in the pipeline, `pair_ranks` in
+  `parkrun_core` for the app; `tests/test_targets.py` asserts they agree, and
+  `adhoc/target_methods` `check_app` reproduced it row for row (463 rows, 219
+  head-to-heads; to 5 Dec: George 94, Raju 96, Duncan 28). The estimator's
+  form window stays at 91 days (`TARGET_WINDOW_DAYS`) so the switch did not
+  change a model feature.
 - 📕 **Fake dev labels — removed** (5 Sep 2026). `scripts/dev_fake_labels.py`
   fabricated plausible buggy labels so the buggy-mode UI had something to render
   before the real ones existed, a quarter of them `estimated` so the old
@@ -474,18 +494,20 @@ on `(refresh_date, athlete_id, mode)` so form history accumulates over refreshes
 | refresh_date | PK part; the date the snapshot was taken |
 | athlete_id | PK part |
 | mode | PK part; `buggy` or `nonbuggy` |
-| target_seconds | 91-day median of same-mode `time_seconds` over `[refresh_date−91, refresh_date−1]`; NULL if no runs in window |
-| n_window | Runs found in the window (target valid when ≥ 1) |
+| target_seconds | M5 (since 23 Dec 2026): midpoint of the 2nd and 4th-best of the latest 13 same-mode runs in `[refresh_date−182, refresh_date−1]`; before that date, the 91-day median. NULL if no runs in window |
+| n_window | Runs the target was taken over, at most 13 (target valid when ≥ 1) |
 
 Only athletes who actually use a buggy get a `buggy` row — Raju never does, so
 storing a permanently empty row for him would be noise in a table that grows
 every refresh. George and Duncan **do** get an empty buggy row when they have no
-buggy runs in the window: that is a real "none in the last 91 days", not an
+buggy runs in the window: that is a real "none in the last 182 days", not an
 impossibility. The app filters on `n_window >= 1`.
 
 Historic rows (pre-mode) were migrated as `mode = 'nonbuggy'` and **not
 recomputed** — they record what the targets *were* on those dates, which is the
-entire reason this is a table and not a view.
+entire reason this is a table and not a view. Likewise the rows before
+23 Dec 2026 hold the old 91-day median, not M5: the switch date is the
+boundary, deliberately with no method column.
 
 ### `run_modes`
 The per-run buggy label. One row per run once backfilled; **an absent row means
@@ -649,10 +671,14 @@ Each athlete's multiplicative cost of pushing a buggy — the bridge used by
 | Column | Notes |
 |---|---|
 | athlete_id | PK |
-| handicap | `0.15` = a buggy costs 15% |
+| handicap | `0.15` = a buggy costs 15%; since 23 Dec 2026 George 0.12, Duncan 0.05 (M5) |
 | n_buggy_labels | Labels the measurement was based on |
-| method | `default` (the placeholder) \| `measured` |
+| method | `default` (the placeholder) \| `measured` \| `agreed` (set by agreement, below the measured bar — Duncan) |
 | computed_at | |
+
+`migrate_m5_handicaps` (run by every seed and migration) moves George and
+Duncan to the M5 values, but only from their exact pre-switch values, so a
+later re-measurement is never overwritten.
 
 Seeded with one row per athlete at the placeholder, `INSERT OR IGNORE` so a
 measured value is never overwritten. The row **must** exist: a missing one would
@@ -692,9 +718,12 @@ physically together). The view is occasion-level with `has_<name>` boolean flags
 A **head-to-head** is an occasion where ≥ 2 of the cohort ran. Placing is
 **form-adjusted**, not actual finish order (the three differ hugely in pace):
 
-1. **Target** per participant = **median** `time_seconds` over their runs in
-   `[date−91, date−1]` **of the same mode** (buggy / non-buggy — see
-   `run_modes`), min **1** run. Window excludes the event day.
+1. **Target** per participant (M5, since 23 Dec 2026) = the **midpoint of the
+   2nd and 4th-best** of their **latest 13** runs in `[date−182, date−1]` **of
+   the same mode** (buggy / non-buggy — see `run_modes`), min **1** run; with
+   3 runs the 2nd and 3rd, 2 the best and 2nd, 1 that run. Window excludes the
+   event day; a same-day double cut at the 13th keeps the slower. Until
+   23 Dec 2026 it was the median of the same-mode runs in `[date−91, date−1]`.
 2. **Handicap bridge** — when that mode has **no** runs in the window, the
    target is bridged from the *other* mode using the athlete's `buggy_handicap`
    `h`: a buggy run gets `× (1 + h)`, a non-buggy run `÷ (1 + h)`. Division, not
@@ -745,9 +774,9 @@ table's presence as a fix for this.
 
 ### Feature 3 — Saturday form targets (`v_saturday_targets`)
 Each athlete's current-form **target per mode** evaluated on **every Saturday**
-in the data span, using the **same 91-day median** as the head-to-head target:
-`median(time_seconds)` over `[Saturday−91, Saturday−1]` (excludes the day),
-valid when ≥ 1 run in the window. Saturdays with no runs in the window are
+in the data span, using the **same M5 rule** as the head-to-head target: the
+2nd/4th-best midpoint of the latest 13 same-mode runs in `[Saturday−182,
+Saturday−1]` (excludes the day), valid when ≥ 1 run in the window. Saturdays with no runs in the window are
 omitted (the Form-tab line breaks there, never drops to zero). Columns:
 `athlete_id`, `athlete_name`, `run_date` (the Saturday), `mode`,
 `target_seconds`, `n_window`.
@@ -882,7 +911,7 @@ regenerated snapshot to redeploy (Streamlit Cloud auto-redeploys on push).
 | `estimator_tab.py` | Tab 6 — what the estimator guessed, per run. Reads `model_estimates` joined to the label; four `st.multiselect` filters on one empty-means-all rule, each option carrying a count of what the *other* filters leave. The filters **split in two and the split is the design**: year/parkrun choose which runs, so the reliability tiles answer to them; model-call/review select on the outcome, so the tiles ignore them — an accuracy computed after "wrong only" reads 0% by construction. Imports no `buggy_estimator` and no scipy: scoring happened in the refresh, this is a plain SELECT |
 | `buggy_handicap.py` | The handicap measurement, imported by the dev-only `label_impact.py` (and by the hosted `handicap_page.py` until it was removed, 8 Oct 2026): per athlete, the runs between their first and last buggy run, split by mode — mean/SD/median, density curves with a rug of the real runs, and three estimates (raw difference in means, course fixed effects, the same plus a form-drift term). Recommends a value only when the estimates agree in sign, the raw interval clears zero, and there are ≥ 8 buggy runs. **One implementation only** — the `_winning_margin` rule applies: a second copy would make a method difference indistinguishable from a rounding one. Needs `scipy` |
 | `method_impact.py` | The pre-buggy head-to-head method against the current one: per-occasion verdicts (filterable to what changed and/or what used the handicap bridge) and paired victory charts. Imported by `label_impact.py` (dev-only). Reads `v_head_to_head_legacy` — **retired numbers**, which is why every column and caption here says old-against-new |
-| `parkrun_core.py` | **Facts every part of the project must agree on**, and the one module that imports nothing but the standard library — that constraint is why it exists. The cohort (`ATHLETE_NAMES`, `BUGGY_ATHLETES`), the 91-day `TARGET_WINDOW_DAYS`, the `LABEL_SOURCES`/`TRAINING_SOURCES` vocabulary, and `resolve_db`. `parkrun_pipeline.py` owns these naturally but imports `requests` and `bs4`, and the hosted app installs neither — so before this each side kept its own copy and `TARGET_WINDOW_DAYS` was written out three times, kept in step by a test that read the pipeline's *source text*. Anything only one module needs stays in that module |
+| `parkrun_core.py` | **Facts every part of the project must agree on**, and the one module that imports nothing but the standard library — that constraint is why it exists. The cohort (`ATHLETE_NAMES`, `BUGGY_ATHLETES`), the 91-day `TARGET_WINDOW_DAYS` (the estimator's form window), the head-to-head target's `TARGET_LOOKBACK_DAYS` (182) / `TARGET_RUNS` (13) and `pair_ranks`, the `LABEL_SOURCES`/`TRAINING_SOURCES` vocabulary, and `resolve_db`. `parkrun_pipeline.py` owns these naturally but imports `requests` and `bs4`, and the hosted app installs neither — so before this each side kept its own copy and `TARGET_WINDOW_DAYS` was written out three times, kept in step by a test that read the pipeline's *source text*. Anything only one module needs stays in that module |
 | `parkrun_calendar.py` | **The calendars** (see Visualisations): the week scheme, the SQL and frames behind it, every renderer, and the two ways a drawing is embedded — `embed_svg` for a read-only grid and `svg_component` for tab 3's clickable one. Imports streamlit but no plotly. Holds more schemes than the app ships (five head-to-head colourings, three phone layouts) because `calendar_proto.py` compares them; the app picks one of each |
 | `components/calendar/` | The declared Streamlit component behind tab 3's picker — `index.html` (the postMessage protocol, hand-written, no build step) and `detail.js` (the bottom sheet and the floating label, **shared** with the read-only calendars so the two cannot behave differently). Static files, committed, served by Streamlit from the app's own origin — which is what lets the sheet reach the parent document |
 | `calendar_proto.py` | Dev-only design bench on port 8503 (`docs/DEV.md`). The only place the five head-to-head colour schemes, the three phone layouts and the five per-year tally treatments can be seen against each other. Nothing imports it; deleting it costs the app nothing |
@@ -906,7 +935,7 @@ regenerated snapshot to redeploy (Streamlit Cloud auto-redeploys on push).
 | `static/apple-touch-icon.png` | 180×180 for the iOS "Add to Home Screen" icon, served at `/app/static/` |
 | `static/title-icon-dark.jpg`, `static/title-icon-light.jpg` | 320×320 icons beside tab 1's title (`render_title` in `parkrun_app.py`), black for a dark theme and cream for a light one, swapped by a `light-dark()` mask so they follow the theme actually shown. One title line tall on a wide screen; on a phone the title is set as two fixed lines with the font scaled to fit, and the icon is two lines tall (generated by `build_app_icon.py`) |
 | `.streamlit/config.toml` | `enableStaticServing = true` so `static/` is reachable at `/app/static/` |
-| `tests/` | pytest suite, run from the repo root. **pytest is dev-only, deliberately not in `requirements.txt`** (same convention as `openpyxl` and `cairosvg`). 254 cases (15 Dec 2026); only `test_ui.py`'s app smoke runs read a database (the committed snapshot, read-only). `test_where_next.py` (124: planner, the two-level country filter and child-country flags, the nearest-parkrun placement, head-to-head filter, range ends and caps, the lamp and circle markers, the overlapping layer tree, the GB opening view, the results table, mainland boxes, `routable` / `crosses_water`, travel top-ups with a fake HTTP session, and the privacy contracts that `travel_times` ships with no origin column and that a failed travel step logs no coordinates), `test_ui.py` (17: no `st.plotly_chart` outside `show_chart`, no `st.popover` outside `closable_popover`, no count written without its thousands comma (`fmt_n`), a flag for every country in the lookup and every child country, the stat-slot order, newest-first years, the smoke run — which also checks tab 5's opening defaults, that the filter panel is a draft until Apply, Clear and the phone range rows — that filters survive being off screen, and that the web app manifest's `start_url` opens the site root, locally and behind Cloud's `/~/+/`, that the install icons point off Cloud and exist, and one athlete order — George, Raju, Duncan — with no alphabetical sort anywhere in the UI), plus: `buggy_estimator` (51 — four of them cross-module contracts, that `TARGET_WINDOW_DAYS`, the label vocabulary and the cohort each have exactly one definition in `parkrun_core.py`; six covering `score_runs`, and one that reads the pipeline's source to assert nothing UPDATEs `run_modes` but the vocabulary rename) the win/loss streaks (20: a three-way 2nd is a loss, a dead heat a win for both, "Any" pooling in date order, best-ever ties to the latest, a single result, all wins, `live`, UK dates, the heatmap columns and `best_period`'s "–now"), the milestone arithmetic (`test_milestones.py`, 14: zero and one run, a total exactly on a milestone, the junior-only 10, same-day doubles, day counts against today, and one definition of the list and colours — no other module writes a milestone colour out), the milestone matrix (`test_milestone_matrix.py`, 7: the junior row beneath a buggy runner, the adult 10 dash, reached-cell tooltips, the dashed next cell, the first-to-latest column, columns above 500 only when reached or next, UK formats), the unique-parkruns matrix (`test_venue_matrix.py`, 5: the multiples-of-50 ladder, a custom ladder leaving the default alone, rows and columns, the tooltip naming the venue in no official colour, first visits from the milestone frame), and the calendar week scheme (16, including a parity check that the Python rule and `WEEK_SQL` agree, run against an in-memory DuckDB) |
+| `tests/` | pytest suite, run from the repo root. **pytest is dev-only, deliberately not in `requirements.txt`** (same convention as `openpyxl` and `cairosvg`). 286 cases (23 Dec 2026; `test_targets.py`, 22: the M5 SQL against `pair_ranks` at 1–15 runs, NULL with no runs, the same-day cut); only `test_ui.py`'s app smoke runs read a database (the committed snapshot, read-only). `test_where_next.py` (124: planner, the two-level country filter and child-country flags, the nearest-parkrun placement, head-to-head filter, range ends and caps, the lamp and circle markers, the overlapping layer tree, the GB opening view, the results table, mainland boxes, `routable` / `crosses_water`, travel top-ups with a fake HTTP session, and the privacy contracts that `travel_times` ships with no origin column and that a failed travel step logs no coordinates), `test_ui.py` (17: no `st.plotly_chart` outside `show_chart`, no `st.popover` outside `closable_popover`, no count written without its thousands comma (`fmt_n`), a flag for every country in the lookup and every child country, the stat-slot order, newest-first years, the smoke run — which also checks tab 5's opening defaults, that the filter panel is a draft until Apply, Clear and the phone range rows — that filters survive being off screen, and that the web app manifest's `start_url` opens the site root, locally and behind Cloud's `/~/+/`, that the install icons point off Cloud and exist, and one athlete order — George, Raju, Duncan — with no alphabetical sort anywhere in the UI), plus: `buggy_estimator` (51 — four of them cross-module contracts, that `TARGET_WINDOW_DAYS`, the label vocabulary and the cohort each have exactly one definition in `parkrun_core.py`; six covering `score_runs`, and one that reads the pipeline's source to assert nothing UPDATEs `run_modes` but the vocabulary rename) the win/loss streaks (20: a three-way 2nd is a loss, a dead heat a win for both, "Any" pooling in date order, best-ever ties to the latest, a single result, all wins, `live`, UK dates, the heatmap columns and `best_period`'s "–now"), the milestone arithmetic (`test_milestones.py`, 14: zero and one run, a total exactly on a milestone, the junior-only 10, same-day doubles, day counts against today, and one definition of the list and colours — no other module writes a milestone colour out), the milestone matrix (`test_milestone_matrix.py`, 7: the junior row beneath a buggy runner, the adult 10 dash, reached-cell tooltips, the dashed next cell, the first-to-latest column, columns above 500 only when reached or next, UK formats), the unique-parkruns matrix (`test_venue_matrix.py`, 5: the multiples-of-50 ladder, a custom ladder leaving the default alone, rows and columns, the tooltip naming the venue in no official colour, first visits from the milestone frame), and the calendar week scheme (16, including a parity check that the Python rule and `WEEK_SQL` agree, run against an in-memory DuckDB) |
 | `docs/DEV.md` | Local dev workflow (incl. `PARKRUN_LABEL_AUDIT=1` for the label-impact app). Also **§ Deferred refactors** — streamlining that has been identified and costed but not done, each with value/risk/size, so the analysis is not redone every time the code looks tidyable. **Read it before starting a cleanup**; two items in it were considered and deliberately rejected. Also **§ Open decisions** — unsettled data-safety questions (the pipeline's default write target, whether the dev DB still needs a `parkrun` schema, a shrink gate on the committed artefacts), each with the options and what they cost |
 | `docs/DATA.md` | The buggy labels: what each `source` means, how the training set grows, how to correct a label by hand |
 | `docs/MODEL.md` | The estimator as built: the four features and why each survived, the fitted coefficients, every constant, class balancing and recency, the walk-forward numbers, and the features that were removed on evidence. **The fitted numbers move every refresh** — the reasoning is what is durable |
@@ -1004,7 +1033,7 @@ hosted `/buggy-handicap` page that showed the same two tabs was removed on
   results table.
 - **Tab 4** **form — target time by Saturday** (`v_saturday_targets`): one line
   per **(athlete, mode)** — solid regular, dotted with a buggy — mm:ss axis,
-  year/season filter, line breaks across >91-day gaps, axes rescale when a
+  year/season filter, line breaks across >182-day gaps, axes rescale when a
   line is hidden via the legend (one `legendgroup` per line, so a click hides
   a runner's regular or 🛒 line alone).
 - **Tab 6** **what the model guessed** (`estimator_tab.py`, `model_estimates`):
@@ -1107,7 +1136,7 @@ run in three scopes — **All time**, **Last 12 months**, **Last 3 months** — 
 the parkrun and the date. Both rolling windows are calendar intervals anchored
 on `max(refresh_date)` and **inclusive of the anchor day**, so a run earlier
 today counts; ties on time break to the earliest date. Note the 3-month window
-is deliberately *not* the head-to-head's 91-day form window — these answer
+is deliberately *not* the head-to-head's target window (latest 13 runs in 182 days) — these answer
 different questions (best single run vs. baseline for a contest).
 
 A **runs filter** above the boxes (`t1_pb_runs`, a segmented control: All
@@ -1182,11 +1211,11 @@ labels.
   Duncan, showing **`21:36 / 🛒 24:37`** on one line. An athlete
   with no buggy runs shows a single time and no separator: a slash would imply a
   second target exists.
-- **Runs in window** — *one* popover per athlete covering the whole 91-day span,
+- **Runs behind it** — *one* popover per athlete listing the runs each target is taken over (the latest 13 of each mode in 182 days),
   not one per target. Buggy runs carry 🛒 after the parkrun name, and the
   highlight is computed **per mode**: 🟨 the run(s) forming the regular target,
-  🟦 the run(s) forming the buggy one (the median, or the two averaged for an
-  even count). One highlight across both would misrepresent which runs made
+  🟦 the run(s) forming the buggy one (the 2nd and 4th-best averaged, or the nearest pair
+  with fewer than 4 runs). One highlight across both would misrepresent which runs made
   which number.
 - **Tables** carry no Mode column: 🛒 goes after the runner's name in the
   head-to-head table and after the parkrun name in the window-runs table. A

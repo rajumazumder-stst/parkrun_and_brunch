@@ -171,7 +171,7 @@ def main():
     hc = {m: b.method_handicap(m, handicap, runs) for m in METHODS}
     tg = {m: b.targets(parts, series, hc[m], r, b.FLOOR.get(m, 0)) for m, r in b.RULES.items()}
     h2h = {m: b.rank(t) for m, t in tg.items()}
-    b.check_m0(h2h["M0"], app)
+    b.check_app(h2h["M5"], app)
     start = app["run_date"].min()
     result = {"data_to": str(runs["run_date"].max().date()), "seed": SEED, "methods": {}}
     for m in METHODS:

@@ -9,7 +9,7 @@ rounding one, and this module's output is the argument for numbers two named
 people are judged by.
 
 `buggy_handicap` is one number per athlete and the head-to-head bridge leans on
-it whenever a mode has no runs in the 91-day window, so it deserves to be
+it whenever a mode has no runs in the 182 days before, so it deserves to be
 derived on screen rather than asserted in a commit message. Everything here is
 computed from the labels currently in the database: correct a label and every
 figure moves.

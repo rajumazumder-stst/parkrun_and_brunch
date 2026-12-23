@@ -106,13 +106,23 @@ ATHLETE_IDS = parkrun_core.ATHLETE_IDS
 # Ids in display order as a SQL list, for list_position(): names inside a
 # classification follow George, Raju, Duncan, not the alphabet.
 ATHLETE_ORDER_SQL = str(list(ATHLETE_IDS))
-TARGET_WINDOW_DAYS = parkrun_core.TARGET_WINDOW_DAYS
+TARGET_WINDOW_DAYS = parkrun_core.TARGET_WINDOW_DAYS   # legacy views only now
+TARGET_LOOKBACK_DAYS = parkrun_core.TARGET_LOOKBACK_DAYS
+TARGET_RUNS = parkrun_core.TARGET_RUNS
 # Multiplicative cost of pushing a buggy, used to bridge a target when an
 # athlete has no runs of the run's own mode in the window. A placeholder until
 # measured per athlete from confirmed labels: the one course-controlled figure
 # available is Duncan at Lordship Rec (2025 median 1450s -> 2026 median 1636s,
 # +12.8%), rounded up so it errs in the buggy runner's favour.
 BUGGY_HANDICAP_DEFAULT = 0.15
+# The handicaps the M5 proposal set, agreed by George and Duncan (23 Dec 2026).
+# George's is measured (first buggy run to 5 Dec 2026, inside all three
+# buggy_handicap.py intervals); Duncan's is 'agreed', because his estimates
+# disagree on sign (raw +6.7%, same-course -0.1%), which fails the measured bar.
+M5_HANDICAPS = {3087156: (0.12, "measured"), 5462426: (0.05, "agreed")}
+# The values each row held before the switch; the migration moves only a row
+# still holding exactly these, so a later re-measurement is never overwritten.
+PRE_M5_HANDICAPS = {3087156: (0.13, "measured"), 5462426: (BUGGY_HANDICAP_DEFAULT, "default")}
 BUGGY_ATHLETE_IDS = parkrun_core.BUGGY_ATHLETE_IDS
 ATHLETE_URL = "https://www.parkrun.org.uk/parkrunner/{athlete_id}/all/"
 EVENTS_JSON_URL = "https://images.parkrun.com/events.json"
@@ -356,7 +366,7 @@ def ensure_schema(con: duckdb.DuckDBPyConnection) -> None:
             athlete_id     BIGINT PRIMARY KEY,
             handicap       DOUBLE,    -- 0.15 = a buggy costs 15%
             n_buggy_labels INTEGER,
-            method         VARCHAR,   -- 'default' | 'measured'
+            method         VARCHAR,   -- 'default' | 'measured' | 'agreed'
             computed_at    TIMESTAMPTZ
         );
         """
@@ -670,6 +680,24 @@ def apply_model_labels(con: duckdb.DuckDBPyConnection) -> None:
             log(f"  WARN: could not write {ESTIMATES_FILE} ({exc})")
 
 
+def latest_runs_sql(time: str, date: str, where: str = "TRUE") -> str:
+    """Aggregate expression: the latest TARGET_RUNS times (rows matching
+    `where`), sorted fastest first. Same-day doubles keep the slower when the
+    cut falls between them, as the adhoc M5 rule does (its series sorts by
+    date then time and takes the last 13). NULL when no row matches."""
+    return (f"list_sort(list_slice(list({time} ORDER BY {date} DESC, {time} DESC)"
+            f" FILTER (WHERE {where}), 1, {TARGET_RUNS}))")
+
+
+def pair_mid_sql(lst: str) -> str:
+    """The M5 target from a sorted list: the midpoint of the 2nd and 4th-best;
+    with 3 runs the 2nd and 3rd, with 2 the best and 2nd, with 1 that run
+    (adhoc pair_ranks). Lists are 1-based. NULL for a NULL list."""
+    b = f"least(4, len({lst}))"
+    a = f"greatest(1, least(2, {b} - 1))"
+    return f"(({lst})[{a}] + ({lst})[{b}]) / 2.0"
+
+
 def ensure_views(con: duckdb.DuckDBPyConnection) -> None:
     """(Re)create the derived analytics views. Deterministic from results."""
     # Base view every mode-aware query reads. Created FIRST: DuckDB resolves a
@@ -718,22 +746,31 @@ def ensure_views(con: duckdb.DuckDBPyConnection) -> None:
                   GROUP BY event_id, run_date HAVING count(*) >= 2) o
               USING (event_id, run_date)
         ),
-        -- Both modes' medians in one pass. count(...) FILTER returns 0, not
-        -- NULL, so own_n / oth_n are safe to compare directly.
-        win AS (
+        -- Both modes' latest runs in one pass: up to {TARGET_RUNS} of each
+        -- mode in the {TARGET_LOOKBACK_DAYS} days before, sorted fastest first.
+        lists AS (
             SELECT p.event_id, p.run_date, p.athlete_id, p.actual_seconds,
                    p.is_buggy, p.mode,
-                   median(h.time_seconds) FILTER (WHERE h.mode =  p.mode) AS own_target,
-                   count(h.time_seconds)  FILTER (WHERE h.mode =  p.mode) AS own_n,
-                   median(h.time_seconds) FILTER (WHERE h.mode <> p.mode) AS oth_target,
-                   count(h.time_seconds)  FILTER (WHERE h.mode <> p.mode) AS oth_n
+                   {latest_runs_sql("h.time_seconds", "h.run_date", "h.mode =  p.mode")} AS own_l,
+                   {latest_runs_sql("h.time_seconds", "h.run_date", "h.mode <> p.mode")} AS oth_l
             FROM parts p
             LEFT JOIN {SCHEMA}.v_results_moded h
               ON h.athlete_id = p.athlete_id
-             AND h.run_date BETWEEN p.run_date - {TARGET_WINDOW_DAYS}
+             AND h.time_seconds IS NOT NULL
+             AND h.run_date BETWEEN p.run_date - {TARGET_LOOKBACK_DAYS}
                                AND p.run_date - 1
             GROUP BY p.event_id, p.run_date, p.athlete_id, p.actual_seconds,
                      p.is_buggy, p.mode
+        ),
+        -- M5: the midpoint of the 2nd and 4th-best (fewer runs: pair_mid_sql).
+        -- The lists are NULL with no runs, so coalesce the counts to 0.
+        win AS (
+            SELECT event_id, run_date, athlete_id, actual_seconds, is_buggy, mode,
+                   {pair_mid_sql("own_l")} AS own_target,
+                   coalesce(len(own_l), 0)  AS own_n,
+                   {pair_mid_sql("oth_l")} AS oth_target,
+                   coalesce(len(oth_l), 0)  AS oth_n
+            FROM lists
         ),
         -- Same-mode form when it exists; otherwise bridge from the other mode
         -- via the athlete's handicap. Symmetric, and it DIVIDES on the way
@@ -790,9 +827,9 @@ def ensure_views(con: duckdb.DuckDBPyConnection) -> None:
         """
     )
     # Each athlete's current-form target evaluated on *every Saturday* in the
-    # data span, per mode. Same definition as the head-to-head target: median
-    # time_seconds over the {TARGET_WINDOW_DAYS}-day window BEFORE the Saturday
-    # ([S-91, S-1], excludes the day), valid when >= 1 run in the window.
+    # data span, per mode. Same definition as the head-to-head target: M5 over
+    # the latest TARGET_RUNS same-mode runs in [S-182, S-1] (excludes the day),
+    # valid when >= 1 run in the window.
     # Saturdays with no runs in the window are omitted (a gap in the line),
     # never zero — which is also what stops an athlete who has never pushed a
     # buggy getting a phantom buggy row.
@@ -816,21 +853,23 @@ def ensure_views(con: duckdb.DuckDBPyConnection) -> None:
             SELECT a.athlete_id, a.athlete_name, s.sat, m.mode
             FROM {SCHEMA}.athletes a CROSS JOIN saturdays s CROSS JOIN modes m
         ),
-        targets AS (
+        lists AS (
             SELECT g.athlete_id, g.athlete_name, g.sat, g.mode,
-                   median(r.time_seconds) AS target_seconds,
-                   count(r.time_seconds)  AS n_window
+                   {latest_runs_sql("r.time_seconds", "r.run_date")} AS l
             FROM grid g
             LEFT JOIN {SCHEMA}.v_results_moded r
               ON r.athlete_id = g.athlete_id
              AND r.mode = g.mode
-             AND r.run_date BETWEEN g.sat - {TARGET_WINDOW_DAYS} AND g.sat - 1
+             AND r.time_seconds IS NOT NULL
+             AND r.run_date BETWEEN g.sat - {TARGET_LOOKBACK_DAYS} AND g.sat - 1
             GROUP BY g.athlete_id, g.athlete_name, g.sat, g.mode
         )
         SELECT athlete_id, athlete_name,
-               sat AS run_date, mode, target_seconds, n_window
-        FROM targets
-        WHERE n_window >= 1;
+               sat AS run_date, mode,
+               {pair_mid_sql("l")} AS target_seconds,
+               len(l) AS n_window
+        FROM lists
+        WHERE len(l) >= 1;
         """
     )
 
@@ -975,6 +1014,35 @@ def seed_buggy_handicap_defaults(con: duckdb.DuckDBPyConnection) -> None:
         FROM {SCHEMA}.athletes;
         """
     )
+    migrate_m5_handicaps(con)
+
+
+def migrate_m5_handicaps(con: duckdb.DuckDBPyConnection) -> None:
+    """Move each buggy athlete's handicap to the value the M5 proposal set.
+
+    Only a row still holding exactly its pre-switch value (or the fresh-seed
+    placeholder) moves, so this is idempotent and never overwrites a later
+    re-measurement. n_buggy_labels counts the buggy labels to 5 Dec 2026, the
+    data the M5 figures were measured on.
+    """
+    for aid, (h, method) in M5_HANDICAPS.items():
+        old_h, old_m = PRE_M5_HANDICAPS[aid]
+        n = con.execute(
+            f"""
+            UPDATE {SCHEMA}.buggy_handicap
+            SET handicap = ?, method = ?, computed_at = now(),
+                n_buggy_labels = (SELECT count(*) FROM {SCHEMA}.run_modes
+                                  WHERE athlete_id = ? AND is_buggy
+                                    AND run_date <= DATE '2026-12-05')
+            WHERE athlete_id = ?
+              AND ((handicap = ? AND method = ?)
+                   OR (handicap = {BUGGY_HANDICAP_DEFAULT} AND method = 'default'))
+            RETURNING athlete_id
+            """,
+            [h, method, aid, aid, old_h, old_m],
+        ).fetchall()
+        if n:
+            log(f"  buggy_handicap: {aid} -> {h} ({method}), the M5 value")
 
 
 def seed_static_tables(con: duckdb.DuckDBPyConnection) -> None:
@@ -1415,8 +1483,13 @@ def build_model_estimates(con: duckdb.DuckDBPyConnection,
 
 
 def update_current_targets(con: duckdb.DuckDBPyConnection) -> None:
-    """Snapshot each athlete's current-form target (91-day median, min 1 run)
-    as of today. Stored per refresh_date so form history accumulates.
+    """Snapshot each athlete's current-form target (M5: the 2nd/4th-best
+    midpoint of the latest 13 same-mode runs in 182 days, min 1 run) as of
+    today. Stored per refresh_date so form history accumulates.
+
+    Rows before 23 Dec 2026 hold the old 91-day median and are deliberately
+    NOT recomputed: they record what the targets were. There is no method
+    column; the switch date is the boundary (CLAUDE.md, current_targets).
 
     One row per (athlete, mode), except that only BUGGY_ATHLETE_IDS get a
     buggy row: Raju never pushes a buggy, so an empty row for him would be
@@ -1424,7 +1497,7 @@ def update_current_targets(con: duckdb.DuckDBPyConnection) -> None:
 
     A buggy row with no runs in the window is still written (n_window = 0,
     NULL target) for the athletes who do use one — that is a real "no buggy
-    runs in the last 91 days", not an impossibility. The app filters on
+    runs in the last 182 days", not an impossibility. The app filters on
     n_window >= 1.
 
     No handicap bridge here (unlike the head-to-head): this records measured
@@ -1441,16 +1514,22 @@ def update_current_targets(con: duckdb.DuckDBPyConnection) -> None:
             WHERE m.mode = 'nonbuggy'
                OR a.athlete_id IN {BUGGY_ATHLETE_IDS}
         )
-        SELECT CURRENT_DATE, g.athlete_id, g.mode,
-               median(h.time_seconds) AS target_seconds,
-               count(h.time_seconds)  AS n_window
-        FROM grid g
-        LEFT JOIN {SCHEMA}.v_results_moded h
-          ON h.athlete_id = g.athlete_id
-         AND h.mode = g.mode
-         AND h.run_date BETWEEN CURRENT_DATE - {TARGET_WINDOW_DAYS}
-                           AND CURRENT_DATE - 1
-        GROUP BY g.athlete_id, g.mode;
+        , lists AS (
+            SELECT g.athlete_id, g.mode,
+                   {latest_runs_sql("h.time_seconds", "h.run_date")} AS l
+            FROM grid g
+            LEFT JOIN {SCHEMA}.v_results_moded h
+              ON h.athlete_id = g.athlete_id
+             AND h.mode = g.mode
+             AND h.time_seconds IS NOT NULL
+             AND h.run_date BETWEEN CURRENT_DATE - {TARGET_LOOKBACK_DAYS}
+                               AND CURRENT_DATE - 1
+            GROUP BY g.athlete_id, g.mode
+        )
+        SELECT CURRENT_DATE, athlete_id, mode,
+               {pair_mid_sql("l")} AS target_seconds,
+               coalesce(len(l), 0) AS n_window
+        FROM lists;
         """
     )
     rows = con.execute(

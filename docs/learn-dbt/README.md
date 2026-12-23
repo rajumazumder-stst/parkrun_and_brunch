@@ -5,6 +5,13 @@ to dbt (`dbt-duckdb`), designed for building it yourself. Every lesson is about
 *this* repo: the tables you already have, the views in `parkrun_pipeline.py`,
 the rules in `CLAUDE.md`. Nothing uses a made-up example.
 
+> **Written against the median target.** On 23 Dec 2026 the head-to-head
+> target moved to M5 (the 2nd/4th-best midpoint of the latest 13 runs in 182
+> days). The lessons that port `v_head_to_head`, `v_saturday_targets` and
+> `current_targets` still show the 91-day median, so their parity checks
+> against today's views will fail until those models are ported to M5 too
+> (`latest_runs_sql` / `pair_mid_sql` in `parkrun_pipeline.py`).
+
 **How to use it.** Each lesson has the same parts:
 
 | Part | What it is |

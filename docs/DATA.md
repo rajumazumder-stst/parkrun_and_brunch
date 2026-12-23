@@ -212,7 +212,7 @@ On 12 Sep 2026 a corrected label sat undelivered for exactly that reason, which
 is what prompted this.
 
 Re-running the refresh the same day is safe, and deliberately so:
-`update_current_targets` windows on `[refresh_date−91, refresh_date−1]`, which
+`update_current_targets` windows on `[refresh_date−182, refresh_date−1]`, which
 **excludes the current day**, so a run labelled today cannot retroactively move
 today's frozen targets; `apply_model_labels` is write-once and forward-only, so
 a run that now carries a `user` row can never be re-scored; Path B is an
