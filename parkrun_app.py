@@ -45,7 +45,8 @@ from estimator_tab import render_estimates
 from h2h_streaks import render_streak_heatmap
 from milestone_matrix import render_milestone_matrix
 from venue_matrix import render_venue_matrix
-from parkrun_core import TARGET_LOOKBACK_DAYS, TARGET_RUNS, pair_ranks
+from parkrun_core import (BUGGY_ATHLETES, TARGET_LOOKBACK_DAYS, TARGET_RUNS,
+                          next_parkrun_day, pair_ranks)
 from parkrun_ui import (  # shared with label_impact.py — see that module
     ATHLETE_COLORS,
     BUGGY_GLYPH,
@@ -64,7 +65,10 @@ from parkrun_ui import (  # shared with label_impact.py — see that module
     STAT_SMALL,
     UK_TZ,
     data_version,
+    day_label,
     fmt_n,
+    leaving_runs,
+    target_change,
     fmt_time,
     POPOVER_CLOSE_CSS,
     class_order,
@@ -278,15 +282,13 @@ def load_h2h(version) -> pd.DataFrame:
 def load_targets(version) -> pd.DataFrame:
     return _read_sql(
         """
-        SELECT a.athlete_name, t.mode, t.target_seconds, t.n_window,
-               t.refresh_date
-        FROM parkrun.current_targets t
-        JOIN parkrun.athletes a USING (athlete_id)
-        WHERE t.refresh_date = (SELECT max(refresh_date) FROM parkrun.current_targets)
-          -- One row per (athlete, mode). A mode the athlete has no runs in
-          -- carries n_window = 0 and a NULL target — drop those rather than
-          -- render an empty tile.
-          AND t.n_window >= 1
+        SELECT t.athlete_name, t.mode, t.target_seconds, t.n_window,
+               t.run_date AS target_day
+        FROM parkrun.v_saturday_targets t
+        -- The view's last parkrun day is the TARGET DAY (the next parkrun
+        -- after the last parkrun date), so these are "Target for {date}".
+        -- A mode with no runs has no row, so no empty tile is drawn.
+        WHERE t.run_date = (SELECT max(run_date) FROM parkrun.v_saturday_targets)
         """
     )
 
@@ -294,12 +296,12 @@ def load_targets(version) -> pd.DataFrame:
 @st.cache_data(show_spinner=False)
 def load_target_window_runs(version) -> pd.DataFrame:
     """The individual runs behind each athlete's current-form target: their
-    latest TARGET_RUNS runs of each mode in [latest refresh_date − 182, − 1],
+    latest TARGET_RUNS runs of each mode in [target day − 182, − 1],
     the runs the M5 target is taken over (same-day tie-break as the pipeline's
     latest_runs_sql). Drives the per-athlete 'runs behind the target' popover."""
     df = _read_sql(
         f"""
-        WITH latest AS (SELECT max(refresh_date) AS d FROM parkrun.current_targets)
+        WITH latest AS (SELECT max(run_date) AS d FROM parkrun.v_saturday_targets)
         SELECT a.athlete_name, r.run_date, e.short_name, r.time_seconds,
                r.is_buggy, r.mode
         FROM parkrun.v_results_moded r
@@ -311,7 +313,7 @@ def load_target_window_runs(version) -> pd.DataFrame:
         QUALIFY row_number() OVER (PARTITION BY r.athlete_id, r.mode
                                    ORDER BY r.run_date DESC, r.time_seconds DESC)
                 <= {TARGET_RUNS}
-        ORDER BY a.athlete_name, r.run_date DESC
+        ORDER BY a.athlete_name, r.run_date DESC, r.time_seconds DESC
         """
     )
     df["run_date"] = pd.to_datetime(df["run_date"])
@@ -518,7 +520,8 @@ def _fmt_uk_date(d) -> str:
     return pd.Timestamp(d).strftime("%a %d %b %Y")
 
 
-def window_runs_table(runs: pd.DataFrame, athlete_name: str, mode: str) -> ResultsTable | None:
+def window_runs_table(runs: pd.DataFrame, athlete_name: str, mode: str,
+                      target_day=None) -> ResultsTable | None:
     """One athlete's runs behind ONE target (one mode), newest first, as a
     sortable table: Rank (1 = fastest of these runs), Date, parkrun, Time,
     with the pair whose midpoint is the target highlighted (pair_ranks).
@@ -532,27 +535,43 @@ def window_runs_table(runs: pd.DataFrame, athlete_name: str, mode: str) -> Resul
     by_time = g.sort_values(["time_seconds", "run_date"], kind="stable")
     rank = pd.Series(range(1, len(g) + 1), index=by_time.index)
     hl = {by_time.index[k] for k in pair_ranks(len(g))}
-    g = g.sort_values("run_date", ascending=False)
+    g = g.sort_values(["run_date", "time_seconds"], ascending=False)
     style = HL_BUGGY if mode == "buggy" else HL_REGULAR
+    # ⌛ on a run that will not count for the parkrun day after this target's:
+    # discreet (muted, after the date), its reason in the cell's tooltip.
+    leave = leaving_runs(list(g["run_date"]), target_day) if target_day is not None else {}
+    why = {}
+    if leave:
+        nxt = day_label(next_parkrun_day(pd.Timestamp(target_day).date()))
+        kind = {"buggy": "with a buggy ", "nonbuggy": "without a buggy "}.get(mode, "")
+        if athlete_name not in BUGGY_ATHLETES.values():
+            kind = ""
+        why = {"ages": f"Drops out for {nxt}: over {TARGET_LOOKBACK_DAYS} days old by then",
+               "pushed": f"Drops out for {nxt} if {athlete_name} runs {kind}on "
+                         f"{day_label(target_day)}: the oldest of {TARGET_RUNS}"}
+    dates = list(g["run_date"].dt.strftime("%-d %b %Y"))
     return ResultsTable(
         cols=[
             ("Rank", [str(rank[i]) for i in g.index], [int(rank[i]) for i in g.index]),
-            ("Date", list(g["run_date"].dt.strftime("%-d %b %Y")),
+            ("Date", [d + (" <span style='opacity:.55'>⌛</span>" if k in leave else "")
+                      for k, d in enumerate(dates)],
              list(g["run_date"].dt.strftime("%Y-%m-%d"))),
             ("parkrun", list(g["short_name"]), list(g["short_name"])),
             ("Time", [fmt_time(t) for t in g["time_seconds"]], list(g["time_seconds"].astype(float))),
         ],
-        greyed=(), bold=(), wrap=("parkrun",),
+        greyed=(), bold=(), wrap=("parkrun",), raw=("Date",),
+        titles={"Date": [why[leave[k]] if k in leave else "" for k in range(len(dates))]},
         row_style=[style if i in hl else "" for i in g.index],
     )
 
 
-def _render_window_runs(runs: pd.DataFrame, athlete_name: str, mode: str) -> None:
+def _render_window_runs(runs: pd.DataFrame, athlete_name: str, mode: str,
+                        target_day=None) -> None:
     """The popover body for one target: its runs, sortable, the pair that sets
     it highlighted. One popover per target (not one per athlete since
     23 Dec 2026): each target is set by its own runs, so listing them apart
     says which runs made which number without a two-colour key."""
-    t = window_runs_table(runs, athlete_name, mode)
+    t = window_runs_table(runs, athlete_name, mode, target_day)
     if t is None:
         st.caption("No runs in the window.")
         return
@@ -569,6 +588,10 @@ def _render_window_runs(runs: pd.DataFrame, athlete_name: str, mode: str) -> Non
            "the 2nd and 3rd-best." if n == 3 else "the best and 2nd-best.")
         + " Tap a heading to sort."
     )
+    marks = [x for x in t.titles["Date"] if x]
+    if marks:
+        st.caption("⌛ " + "; ".join(sorted(set(marks)))
+                   + (f" ({fmt_n(len(marks))} runs)." if len(marks) > 1 else "."))
 
 # One type size for the scope label and the where/when line, a larger one for
 # the time itself — the block's whole point is that the times read first. The
@@ -760,7 +783,10 @@ def _gap_filled_saturdays(sat: pd.DataFrame) -> pd.DataFrame:
     for key, g in sat.groupby(keys):
         key = key if isinstance(key, tuple) else (key,)
         g = g.sort_values("run_date")
-        sats = pd.date_range(g["run_date"].min(), g["run_date"].max(), freq="W-SAT")
+        # Saturdays plus the group's own dates, so Christmas / New Year's Day
+        # rows and a non-Saturday target day survive the reindex.
+        sats = pd.date_range(g["run_date"].min(), g["run_date"].max(),
+                             freq="W-SAT").union(pd.DatetimeIndex(g["run_date"]))
         s = (g.set_index("run_date")[["target_seconds", "n_window"]]
                .reindex(sats))
         for col, val in zip(reversed(keys), reversed(key)):
@@ -1400,6 +1426,11 @@ with tab2:
             # ONE BOX PER ATHLETE, holding their regular target and its runs,
             # then their buggy target and its runs. Athletes in display order
             # (George, Raju, Duncan), never by target.
+            tday = targets["target_day"].iloc[0]
+            # The next parkrun day after the last parkrun date: a Saturday, or
+            # Christmas / New Year's Day (parkrun_core.target_day).
+            st.markdown(f"**Target for {day_label(tday)}**")
+            sat_all = load_saturday_targets(_ver)
             names = [n for n in ATHLETE_COLORS if n in set(targets["athlete_name"])]
             cols = st.columns(len(names))
             for col, name in zip(cols, names):
@@ -1429,8 +1460,11 @@ with tab2:
                             + f"<div style='font-size:{TGT_BIG};font-weight:600;"
                             f"font-variant-numeric:tabular-nums;line-height:1.15'>"
                             f"{fmt_time(row['target_seconds'])}</div>"
+                            + stat_note(target_change(
+                                sat_all[(sat_all["athlete_name"] == name)
+                                        & (sat_all["mode"] == mode)], tday) or "")
                             # Breathing room between the time and its popover.
-                            f"<div style='height:{TGT_GAP}'></div>",
+                            + f"<div style='height:{TGT_GAP}'></div>",
                             unsafe_allow_html=True,
                         )
                         # Counted from the rows the popover lists, so the button
@@ -1443,7 +1477,7 @@ with tab2:
                                               width="stretch"):
                             st.markdown(f"**{name} — the {fmt_n(n)} {kind}runs behind "
                                         f"the {fmt_time(row['target_seconds'])} target**")
-                            _render_window_runs(target_runs, name, mode)
+                            _render_window_runs(target_runs, name, mode, tday)
 
     st.divider()
     if section("Latest head-to-head", "t2_latest"):
@@ -1788,11 +1822,12 @@ with tab3:
 with tab4:
     st.header("📈 Target time by Saturday")
     st.caption(
-        "Each runner's form target on every Saturday — the midpoint of the "
-        "2nd and 4th-best of their latest 13 runs in the 182 days before it, "
-        "the same target a head-to-head is scored against (back to 2017, "
-        "though it was introduced on 23 Dec 2026). Lower is faster, and a break in "
-        "the line is a Saturday with no runs behind it."
+        "Each runner's form target on every Saturday, Christmas Day and New "
+        "Year's Day — the midpoint of the 2nd and 4th-best of their latest 13 "
+        "runs in the 182 days before it, the same target a head-to-head is "
+        "scored against (back to 2017, though it was introduced on 23 Dec "
+        "2026). Each line ends at the next parkrun. Higher is faster, and a "
+        "break in the line is a stretch with no runs behind it."
     )
     sat = load_saturday_targets(_ver)
     if sat.empty:
@@ -1863,7 +1898,7 @@ with tab4:
             tickvals = list(range(lo, hi + 1, 120))
             fig.update_yaxes(tickvals=tickvals,
                              ticktext=[fmt_time(v) for v in tickvals],
-                             title="target time", autorange=True)
+                             title="target time", autorange="reversed")
             fig.update_xaxes(autorange=True)
             fig.update_layout(legend_title=None, hovermode="closest",
                               margin=dict(t=10, b=0, l=0, r=0))

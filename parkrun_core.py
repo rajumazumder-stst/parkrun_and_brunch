@@ -56,6 +56,33 @@ TARGET_LOOKBACK_DAYS = 182
 TARGET_RUNS = 13
 
 
+# --- the parkrun-day cycle ----------------------------------------------------
+# Targets are stated as "Target for {date}": the next parkrun day after the
+# last parkrun date. A parkrun day is a Saturday, Christmas Day or New Year's
+# Day — the only extra days predicted; a one-off (5 Jun, 3 Oct …) is never
+# predicted, but once run it becomes the last parkrun date. The SQL twin is
+# parkrun_pipeline.TARGET_DAY_SQL; tests assert they agree.
+SPECIAL_DAYS = ((12, 25), (1, 1))
+
+
+def is_parkrun_day(d) -> bool:
+    return d.weekday() == 5 or (d.month, d.day) in SPECIAL_DAYS
+
+
+def next_parkrun_day(d):
+    """The first parkrun day strictly after date d."""
+    from datetime import timedelta
+    return next(d + timedelta(k) for k in range(1, 8) if is_parkrun_day(d + timedelta(k)))
+
+
+def target_day(latest_run, today):
+    """The day the current target is for: the next parkrun day after the later
+    of the latest run and the last Saturday on or before `today`."""
+    from datetime import timedelta
+    last_sat = today - timedelta((today.weekday() - 5) % 7)
+    return next_parkrun_day(max(latest_run, last_sat))
+
+
 def pair_ranks(n: int) -> tuple[int, int]:
     """0-based ranks (fastest = 0) whose midpoint is the M5 target from n runs:
     2nd and 4th-best; 2nd and 3rd with 3; best and 2nd with 2; the run with 1.

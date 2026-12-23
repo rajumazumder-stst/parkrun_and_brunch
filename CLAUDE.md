@@ -317,6 +317,20 @@ where they differ from the original brief, **the spec wins**.
   athlete × mode × Saturday got a `v_saturday_targets` row, and tab 4 drew an
   empty "Raju 🛒" line. The fragment now filters NULL times itself; the
   head-to-head was unaffected (its FILTER already excluded them).
+- 🧪 **Target for the next parkrun** (built on `dev` 23 Dec 2026, awaiting
+  approval). Tab 2 states each target as **"Target for {date}"** — the next
+  parkrun day after the later of the latest run and the last Saturday on or
+  before the latest refresh; a parkrun day is a Saturday, **Christmas Day or
+  New Year's Day** only (`parkrun_core.target_day`, SQL twin
+  `parkrun_pipeline.target_day_sql`, `tests/test_target_day.py` asserts they
+  agree). Under each time a muted change line, `▲ 9.5s faster · 2 weeks ago
+  (5 Dec)` (▲ faster, ▼ slower, "new" after a gap; `parkrun_ui.target_change`).
+  In the runs-behind-it tables a muted **⌛** after the date marks a run that
+  will not count for the parkrun day after: over 182 days old by then, or —
+  only if none ages out — the oldest of a full 13, which leaves if they run
+  that kind of run (`parkrun_ui.leaving_runs`; reason in the tooltip and a
+  caption). Tab 4's y-axis is reversed, faster at the top, and each line ends
+  at the target day.
 - 📕 **Fake dev labels — removed** (5 Sep 2026). `scripts/dev_fake_labels.py`
   fabricated plausible buggy labels so the buggy-mode UI had something to render
   before the real ones existed, a quarter of them `estimated` so the old
@@ -778,8 +792,12 @@ buggy *estimator*, not an adjustment to the head-to-head target. Do not read the
 table's presence as a fix for this.
 
 ### Feature 3 — Saturday form targets (`v_saturday_targets`)
-Each athlete's current-form **target per mode** evaluated on **every Saturday**
-in the data span, using the **same M5 rule** as the head-to-head target: the
+Each athlete's current-form **target per mode** evaluated on **every parkrun
+day** — every Saturday plus 25 Dec and 1 Jan — from the first run to the
+**target day** (the next parkrun day after the later of the latest run and the
+last Saturday on or before `max(current_targets.refresh_date)`; no
+CURRENT_DATE). The last row is tab 2's "Target for {date}"; the name is kept
+for its readers. Evaluated using the **same M5 rule** as the head-to-head target: the
 2nd/4th-best midpoint of the latest 13 same-mode runs in `[Saturday−182,
 Saturday−1]` (excludes the day), valid when ≥ 1 run in the window. Saturdays with no runs in the window are
 omitted (the Form-tab line breaks there, never drops to zero). Columns:
@@ -1037,7 +1055,8 @@ hosted `/buggy-handicap` page that showed the same two tabs was removed on
   points right, 1st–2nd winning margin bracketed, winner on top), then the
   results table.
 - **Tab 4** **form — target time by Saturday** (`v_saturday_targets`): one line
-  per **(athlete, mode)** — solid regular, dotted with a buggy — mm:ss axis,
+  per **(athlete, mode)** — solid regular, dotted with a buggy — mm:ss axis
+  **reversed, faster at the top**, each line ending at the target day,
   year/season filter, line breaks across >182-day gaps, axes rescale when a
   line is hidden via the legend (one `legendgroup` per line, so a click hides
   a runner's regular or 🛒 line alone).

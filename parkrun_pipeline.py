@@ -695,6 +695,21 @@ def latest_runs_sql(time: str, date: str, where: str = "TRUE") -> str:
             f" FILTER (WHERE {time} IS NOT NULL AND ({where})), 1, {TARGET_RUNS}))")
 
 
+# The parkrun-day cycle (parkrun_core.is_parkrun_day / target_day), in SQL.
+def is_parkrun_day_sql(d: str) -> str:
+    return f"(dayofweek({d}) = 6 OR strftime({d}, '%m-%d') IN ('12-25', '01-01'))"
+
+
+def target_day_sql(latest_run: str, today: str) -> str:
+    """Scalar subquery: the next parkrun day after greatest(latest run, last
+    Saturday on or before `today`). dayofweek: Sunday 0 … Saturday 6, so
+    (dow + 1) % 7 is days since the last Saturday."""
+    last = f"greatest({latest_run}, {today} - ((dayofweek({today}) + 1) % 7)::INTEGER)"
+    return (f"(SELECT min(x::date) FROM generate_series(({last} + 1)::timestamp, "
+            f"({last} + 7)::timestamp, INTERVAL 1 DAY) AS t(x) "
+            f"WHERE {is_parkrun_day_sql('x::date')})")
+
+
 def pair_mid_sql(lst: str) -> str:
     """The M5 target from a sorted list: the midpoint of the 2nd and 4th-best;
     with 3 runs the 2nd and 3rd, with 2 the best and 2nd, with 1 that run
@@ -832,8 +847,14 @@ def ensure_views(con: duckdb.DuckDBPyConnection) -> None:
         FROM labelled l JOIN {SCHEMA}.events e USING (event_id);
         """
     )
-    # Each athlete's current-form target evaluated on *every Saturday* in the
-    # data span, per mode. Same definition as the head-to-head target: M5 over
+    # Each athlete's current-form target evaluated on *every parkrun day* —
+    # Saturdays plus Christmas Day and New Year's Day — in the data span, per
+    # mode, ending at the TARGET DAY: the next parkrun day after the later of
+    # the latest run and the last Saturday on or before the latest refresh
+    # (parkrun_core.target_day). That last row is what tab 2 shows as
+    # "Target for {date}". `today` is the latest refresh_date, not
+    # CURRENT_DATE, so a snapshot read later never targets a day whose runs
+    # it lacks. The name stays v_saturday_targets: renaming means every reader. Same definition as the head-to-head target: M5 over
     # the latest TARGET_RUNS same-mode runs in [S-182, S-1] (excludes the day),
     # valid when >= 1 run in the window.
     # Saturdays with no runs in the window are omitted (a gap in the line),
@@ -846,13 +867,19 @@ def ensure_views(con: duckdb.DuckDBPyConnection) -> None:
         f"""
         CREATE OR REPLACE VIEW {SCHEMA}.v_saturday_targets AS
         WITH bounds AS (
-            SELECT min(run_date) AS d0, max(run_date) AS d1 FROM {SCHEMA}.results
+            SELECT min(run_date) AS d0, max(run_date) AS d1,
+                   coalesce((SELECT max(refresh_date) FROM {SCHEMA}.current_targets),
+                            max(run_date)) AS today
+            FROM {SCHEMA}.results
+        ),
+        target AS (
+            SELECT d0, {target_day_sql("d1", "today")} AS n FROM bounds
         ),
         saturdays AS (
             SELECT d::date AS sat
-            FROM bounds,
-                 generate_series(d0::timestamp, d1::timestamp, INTERVAL 1 DAY) AS g(d)
-            WHERE dayofweek(d::date) = 6            -- 6 = Saturday
+            FROM target,
+                 generate_series(d0::timestamp, n::timestamp, INTERVAL 1 DAY) AS g(d)
+            WHERE {is_parkrun_day_sql("d::date")}
         ),
         modes(mode) AS (VALUES ('nonbuggy'), ('buggy')),
         grid AS (

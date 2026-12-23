@@ -22,7 +22,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from parkrun_core import SNAPSHOT
+from parkrun_core import SNAPSHOT, TARGET_LOOKBACK_DAYS, TARGET_RUNS, next_parkrun_day
 
 
 def _resolve_db_path() -> str:
@@ -214,6 +214,59 @@ def fmt_time(sec) -> str:
     h, rem = divmod(sec, 3600)
     m, s = divmod(rem, 60)
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def day_label(d) -> str:
+    """'Fri 25 Dec' — the "Target for {date}" date."""
+    return pd.Timestamp(d).strftime("%a %-d %b")
+
+
+def target_change(series: pd.DataFrame, target_day) -> str | None:
+    """The tab 2 change line for one runner and mode, from their parkrun-day
+    target series (v_saturday_targets rows: run_date, target_seconds) ending
+    at `target_day`: how much the target last moved and how many weeks before
+    the target day, e.g. "▲ 9.5s faster · 2 weeks ago (5 Dec)".
+
+    The last change is the latest row differing from the parkrun day before
+    it. A row whose previous parkrun day has no target (a gap of more than
+    182 days) reads "new"; None when the series has only ever had one value. Weeks round down, so a
+    change on Christmas Day still says "this week" for a Saturday target.
+    ▲ = faster, matching tab 4's axis, where faster is up."""
+    s = series.sort_values("run_date")
+    d, t = list(pd.to_datetime(s["run_date"]).dt.date), list(s["target_seconds"])
+    i = len(d) - 1
+    while i > 0 and next_parkrun_day(d[i - 1]) == d[i] and t[i] == t[i - 1]:
+        i -= 1
+    if i == 0:
+        return None          # the first target ever: nothing to compare with
+    weeks = (pd.Timestamp(target_day).date() - d[i]).days // 7
+    when = ("this week" if weeks == 0 else f"{weeks} week{'s' * (weeks != 1)} ago"
+            ) + f" ({d[i].day} {d[i]:%b})"
+    if next_parkrun_day(d[i - 1]) != d[i]:
+        return f"new · {when}"
+    delta = t[i] - t[i - 1]
+    secs = abs(delta)
+    amount = f"{secs:g}s" if secs < 60 else f"{int(secs // 60)}:{secs % 60:04.1f}".replace(".0", "")
+    return f"{'▲' if delta < 0 else '▼'} {amount} {'faster' if delta < 0 else 'slower'} · {when}"
+
+
+def leaving_runs(dates_newest_first: list, target_day) -> dict:
+    """Which of a target's runs (newest first, as latest_runs_sql orders them)
+    will not count for the parkrun day after `target_day`: {index: kind}.
+
+    'ages' — older than 182 days by then, so it leaves whether they run or not;
+    'pushed' — the set is full and this is the oldest, so it leaves only if
+    they run that kind of run on the target day. Ages-out take precedence: if
+    any run ages out the set has room, so nothing is pushed."""
+    nxt = next_parkrun_day(pd.Timestamp(target_day).date())
+    cutoff = nxt - pd.Timedelta(days=TARGET_LOOKBACK_DAYS).to_pytimedelta()
+    ages = {i: "ages" for i, d in enumerate(dates_newest_first)
+            if pd.Timestamp(d).date() < cutoff}
+    if ages:
+        return ages
+    if len(dates_newest_first) >= TARGET_RUNS:
+        return {len(dates_newest_first) - 1: "pushed"}
+    return {}
 
 
 UK_TZ = ZoneInfo("Europe/London")
