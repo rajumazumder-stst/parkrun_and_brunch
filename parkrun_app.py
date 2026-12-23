@@ -1428,7 +1428,9 @@ with tab2:
                             (stat_label(label) if label else "")
                             + f"<div style='font-size:{TGT_BIG};font-weight:600;"
                             f"font-variant-numeric:tabular-nums;line-height:1.15'>"
-                            f"{fmt_time(row['target_seconds'])}</div>",
+                            f"{fmt_time(row['target_seconds'])}</div>"
+                            # Breathing room between the time and its popover.
+                            f"<div style='height:{TGT_GAP}'></div>",
                             unsafe_allow_html=True,
                         )
                         # Counted from the rows the popover lists, so the button
