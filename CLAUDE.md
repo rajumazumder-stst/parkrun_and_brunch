@@ -317,8 +317,7 @@ where they differ from the original brief, **the spec wins**.
   athlete × mode × Saturday got a `v_saturday_targets` row, and tab 4 drew an
   empty "Raju 🛒" line. The fragment now filters NULL times itself; the
   head-to-head was unaffected (its FILTER already excluded them).
-- 🧪 **Target for the next parkrun** (built on `dev` 23 Dec 2026, awaiting
-  approval). Tab 2 states each target as **"Target for {date}"** — the next
+- ✅ **Target for the next parkrun** (built and live 23 Dec 2026). Tab 2 states each target as **"Target for {date}"** — the next
   parkrun day after the later of the latest run and the last Saturday on or
   before the latest refresh; a parkrun day is a Saturday, **Christmas Day or
   New Year's Day** only (`parkrun_core.target_day`, SQL twin
@@ -333,8 +332,8 @@ where they differ from the original brief, **the spec wins**.
   that kind of run (`parkrun_ui.leaving_runs`; reason in the tooltip and a
   caption). Tab 4's y-axis is reversed, faster at the top, and each line ends
   at the target day.
-- 🧪 **Targets to the nearest whole second, a half rounding up** (decided
-  24 Dec 2026, on `dev` awaiting approval; reverses a same-day "keep half
+- ✅ **Targets to the nearest whole second, a half rounding up** (decided
+  23 Dec 2026, live the same night; reverses a same-day "keep half
   seconds"). Fractions .0 to <.5 round down, .5 to <1 up
   (`round_target_sql`: `floor(round(x, 6) + 0.5)` — the `round` guards a
   DOUBLE handicap, 1075 × 1.12 = 1204.0000000000002). Applied **once**, to
@@ -350,8 +349,9 @@ where they differ from the original brief, **the spec wins**.
   streaks unchanged. The rounding favours the faster runner slightly (about
   −0.037 pp a half-second for George, −0.022 for Raju). This changes the
   method George and Duncan agreed on the proposal page, which still
-  describes the exact midpoint. `current_targets` rows of 23 Dec 2026 hold
-  half seconds; rows from the next refresh are whole.
+  describes the exact midpoint. Live from the manual refresh of 23 Dec 2026,
+  which rewrote that day's `current_targets` rows (same `refresh_date`), so
+  no stored row holds a half second.
 - 📕 **Fake dev labels — removed** (5 Sep 2026). `scripts/dev_fake_labels.py`
   fabricated plausible buggy labels so the buggy-mode UI had something to render
   before the real ones existed, a quarter of them `estimated` so the old
@@ -534,7 +534,7 @@ on `(refresh_date, athlete_id, mode)` so form history accumulates over refreshes
 | refresh_date | PK part; the date the snapshot was taken |
 | athlete_id | PK part |
 | mode | PK part; `buggy` or `nonbuggy` |
-| target_seconds | M5 (since 23 Dec 2026): midpoint of the 2nd and 4th-best, to the nearest second (a half up) from 24 Dec 2026, of the latest 13 same-mode runs in `[refresh_date−182, refresh_date−1]`; before that date, the 91-day median. NULL if no runs in window |
+| target_seconds | M5 (since 23 Dec 2026): midpoint of the 2nd and 4th-best, to the nearest second (a half up) from that night, of the latest 13 same-mode runs in `[refresh_date−182, refresh_date−1]`; before that date, the 91-day median. NULL if no runs in window |
 | n_window | Runs the target was taken over, at most 13 (target valid when ≥ 1) |
 
 Only athletes who actually use a buggy get a `buggy` row — Raju never does, so
@@ -760,7 +760,7 @@ A **head-to-head** is an occasion where ≥ 2 of the cohort ran. Placing is
 
 1. **Target** per participant (M5, since 23 Dec 2026) = the **midpoint of the
    2nd and 4th-best, to the nearest second, a half rounding up** (since
-   24 Dec 2026; a bridged target is rounded once, after the handicap) of their **latest 13** runs in `[date−182, date−1]` **of
+   23 Dec 2026; a bridged target is rounded once, after the handicap) of their **latest 13** runs in `[date−182, date−1]` **of
    the same mode** (buggy / non-buggy — see `run_modes`), min **1** run; with
    3 runs the 2nd and 3rd, 2 the best and 2nd, 1 that run. Window excludes the
    event day; a same-day double cut at the 13th keeps the slower. Until

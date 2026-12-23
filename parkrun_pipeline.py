@@ -712,7 +712,7 @@ def target_day_sql(latest_run: str, today: str) -> str:
 
 def round_target_sql(x: str) -> str:
     """A target to the nearest whole second, a half rounding UP (.0 to <.5
-    down, .5 to <1 up) — the easier target on a tie, agreed 24 Dec 2026.
+    down, .5 to <1 up) — the easier target on a tie, agreed 23 Dec 2026.
     round(…, 6) first: a DOUBLE handicap makes 1075 × 1.12 come out as
     1204.0000000000002, and x.4999999 must not become x."""
     return f"floor(round({x}, 6) + 0.5)"

@@ -311,7 +311,7 @@ def check_app(m5_h2h: pd.DataFrame, app: pd.DataFrame) -> None:
     k = ["event_id", "run_date", "athlete_id"]
     m = m5_h2h.merge(app, on=k, how="outer", suffixes=("", "_app"), indicator=True)
     assert (m["_merge"] == "both").all(), m[m["_merge"] != "both"][k + ["_merge"]]
-    # Since 24 Dec 2026 the app rounds every target to the nearest second, a
+    # Since 23 Dec 2026 the app rounds every target to the nearest second, a
     # half up, once (a bridged one after the handicap): this M5 rounded so.
     assert np.allclose(np.floor(m["target_seconds"].round(6) + 0.5),
                        m["target_seconds_app"])
