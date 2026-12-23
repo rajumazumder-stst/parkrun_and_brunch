@@ -225,7 +225,7 @@ def target_change(series: pd.DataFrame, target_day, run_dates=()) -> str | None:
     """The tab 2 change line for one runner and mode, from their parkrun-day
     target series (v_saturday_targets rows: run_date, target_seconds) ending
     at `target_day`, and the dates of their runs of that mode:
-    "▲ 9.5s faster than 2 runs/4 weeks prior".
+    "▲ 9s faster than 2 runs/4 weeks prior".
 
     The comparison is with the target just before the last change — the
     latest row differing from the parkrun day before it. "y runs" are the
@@ -252,7 +252,7 @@ def target_change(series: pd.DataFrame, target_day, run_dates=()) -> str | None:
     n = sum(d[i - 1] <= pd.Timestamp(r).date() < tday for r in run_dates)
     delta = t[i] - t[i - 1]
     secs = abs(delta)
-    amount = f"{secs:g}s" if secs < 60 else fmt_target(secs)
+    amount = f"{secs:g}s" if secs < 60 else fmt_time(secs)
     return (f"{'▲' if delta < 0 else '▼'} {amount} "
             f"{'faster' if delta < 0 else 'slower'} than "
             f"{n} run{'s' * (n != 1)}/{weeks(d[i - 1])} prior")
@@ -275,20 +275,6 @@ def leaving_runs(dates_newest_first: list, target_day) -> dict:
     if len(dates_newest_first) >= TARGET_RUNS:
         return {len(dates_newest_first) - 1: "pushed"}
     return {}
-
-
-def fmt_target(sec) -> str:
-    """A target time, with '.5' only on a half second: '21:17.5', '21:18'.
-    Targets are midpoints, so half seconds are real and scored; fmt_time would
-    round them (half to even) and hide that. A bridged target (× the handicap)
-    can have any fraction and is shown to the nearest half second."""
-    if pd.isna(sec):
-        return "—"
-    halves = int(round(sec * 2))
-    h, rem = divmod(halves, 7200)
-    m, x = divmod(rem, 120)
-    ss = f"{x // 2:02d}" + (".5" if x % 2 else "")
-    return f"{h}:{m:02d}:{ss}" if h else f"{m}:{ss}"
 
 
 UK_TZ = ZoneInfo("Europe/London")
@@ -632,7 +618,7 @@ def _victory_fig(rows: pd.DataFrame) -> go.Figure:
             cliponaxis=False,
             hovertemplate=(f"<b>{r['athlete_name']}</b><br>"
                            f"Mode: {BASIS_LABEL.get(r.get('mode'), mode_text(r.get('is_buggy')))}<br>"
-                           f"Target: {fmt_target(r['target_seconds'])}"
+                           f"Target: {fmt_time(r['target_seconds'])}"
                            f"{_basis_hover(r)}<br>"
                            f"Actual: {fmt_time(r['actual_seconds'])}<br>"
                            f"{pct:+.2f}% vs form<extra></extra>"),

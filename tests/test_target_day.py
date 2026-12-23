@@ -84,11 +84,11 @@ def test_change_line_never_changed_is_none():
 
 
 def test_change_line_weeks_ago():
-    s = _series([(D(2026, 11, 28), 1210), (D(2026, 12, 5), 1200.5),
-                 (D(2026, 12, 12), 1200.5), (D(2026, 12, 19), 1200.5),
-                 (D(2026, 12, 25), 1200.5)])
+    s = _series([(D(2026, 11, 28), 1210), (D(2026, 12, 5), 1201),
+                 (D(2026, 12, 12), 1201), (D(2026, 12, 19), 1201),
+                 (D(2026, 12, 25), 1201)])
     runs = [D(2026, 11, 21), D(2026, 11, 28), D(2026, 12, 12)]
-    assert target_change(s, D(2026, 12, 25), runs) == "▲ 9.5s faster than 2 runs/4 weeks prior"
+    assert target_change(s, D(2026, 12, 25), runs) == "▲ 9s faster than 2 runs/4 weeks prior"
     s2 = _series([(D(2026, 12, 19), 1200), (D(2026, 12, 25), 1290)])
     assert target_change(s2, D(2026, 12, 25), [D(2026, 12, 19)]) == "▼ 1:30 slower than 1 run/1 week prior"
     # an age-out alone moves a target with no new run
@@ -113,13 +113,3 @@ def test_view_ends_at_target_day_with_holiday_rows():
     days = [r[0] for r in con.execute(
         f"SELECT run_date FROM {pp.SCHEMA}.v_saturday_targets ORDER BY 1").fetchall()]
     assert days[-1] == target_day(D(2026, 12, 19), D(2026, 12, 19)) == D(2026, 12, 25)
-
-
-def test_fmt_target_shows_the_half_second():
-    from parkrun_ui import fmt_target
-    assert fmt_target(1277.5) == "21:17.5"
-    assert fmt_target(1278) == "21:18"
-    assert fmt_target(1530.48) == "25:30.5"      # a bridged target, nearest half
-    assert fmt_target(1530.2) == "25:30"
-    assert fmt_target(3599.9) == "1:00:00"
-    assert fmt_target(float("nan")) == "—"

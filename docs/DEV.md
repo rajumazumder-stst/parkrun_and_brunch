@@ -546,7 +546,7 @@ Asked 2 Nov 2026. This one is about **duplication**, not data safety. Tab 2's
 time by Saturday* reads `v_saturday_targets`. Could they read one thing?
 
 **What each is.** They use the same formula: M5 since 23 Dec 2026 (the
-2nd/4th-best midpoint of the latest 13 same-mode runs in `[date − 182,
+2nd/4th-best midpoint, rounded up to a second, of the latest 13 same-mode runs in `[date − 182,
 date − 1]`; the 91-day median before), with no handicap bridge.
 
 | | `current_targets` (table) | `v_saturday_targets` (view) |

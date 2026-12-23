@@ -713,10 +713,11 @@ def target_day_sql(latest_run: str, today: str) -> str:
 def pair_mid_sql(lst: str) -> str:
     """The M5 target from a sorted list: the midpoint of the 2nd and 4th-best;
     with 3 runs the 2nd and 3rd, with 2 the best and 2nd, with 1 that run
-    (adhoc pair_ranks). Lists are 1-based. NULL for a NULL list."""
+    (adhoc pair_ranks), ROUNDED UP to a whole second — the easier target, by
+    agreement (24 Dec 2026). Lists are 1-based. NULL for a NULL list."""
     b = f"least(4, len({lst}))"
     a = f"greatest(1, least(2, {b} - 1))"
-    return f"(({lst})[{a}] + ({lst})[{b}]) / 2.0"
+    return f"ceil((({lst})[{a}] + ({lst})[{b}]) / 2.0)"
 
 
 def ensure_views(con: duckdb.DuckDBPyConnection) -> None:
@@ -802,12 +803,15 @@ def ensure_views(con: duckdb.DuckDBPyConnection) -> None:
         target AS (
             SELECT w.event_id, w.run_date, w.athlete_id, w.actual_seconds,
                    w.is_buggy,
-                   CASE WHEN w.own_n >= 1     THEN w.own_target
+                   -- A bridged target is rounded up too, after the handicap.
+                   -- round(…, 6) first: handicap is a DOUBLE, so 1075 × 1.12
+                   -- is 1204.0000000000002 and a bare ceil would add a second.
+                   ceil(round(CASE WHEN w.own_n >= 1     THEN w.own_target
                         WHEN w.mode = 'buggy' THEN w.oth_target
                              * (1 + coalesce(bh.handicap, {BUGGY_HANDICAP_DEFAULT}))
                         ELSE                       w.oth_target
                              / (1 + coalesce(bh.handicap, {BUGGY_HANDICAP_DEFAULT}))
-                   END AS target_seconds,
+                   END, 6)) AS target_seconds,
                    CASE WHEN w.own_n >= 1 THEN w.own_n ELSE w.oth_n END AS n_window,
                    CASE WHEN w.own_n >= 1     THEN w.mode
                         WHEN w.mode = 'buggy' THEN 'nonbuggy+handicap'

@@ -8,6 +8,8 @@ DuckDB like the calendar's parity check.
 
 from __future__ import annotations
 
+import math
+
 import duckdb
 import pytest
 
@@ -35,7 +37,13 @@ def test_sql_target_matches_pair_ranks(n):
     ).fetchone()[0]
     kept = sorted(times[-TARGET_RUNS:])          # the latest 13, by date
     a, b = pair_ranks(len(kept))
-    assert got == pytest.approx((kept[a] + kept[b]) / 2)
+    assert got == math.ceil((kept[a] + kept[b]) / 2)    # rounded up, never down
+
+
+def test_half_second_rounds_up():
+    con = duckdb.connect()
+    got = con.execute(f"SELECT {pp.pair_mid_sql('[1276, 1277, 1279, 1280]')}").fetchone()[0]
+    assert got == 1279        # midpoint of 1277 and 1280 is 1278.5
 
 
 def test_no_runs_gives_null_not_zero():
@@ -70,3 +78,13 @@ def test_same_day_double_keeps_the_slower_at_the_cut():
     con.executemany("INSERT INTO r VALUES (?, ?)", rows)
     l = con.execute(f"SELECT {pp.latest_runs_sql('t', 'd')} FROM r").fetchone()[0]
     assert len(l) == TARGET_RUNS and 1000.0 not in l and 1500.0 in l
+
+
+def test_bridged_target_rounds_up_without_float_error():
+    """handicap is a DOUBLE: 1075 × 1.12 is 1204.0000000000002 in floating
+    point, and a bare ceil() would make the target a second easier."""
+    import parkrun_pipeline as pp2
+    src = open(pp2.__file__).read()
+    assert "ceil(round(CASE" in src
+    con = duckdb.connect()
+    assert con.execute("SELECT ceil(round(1075.0::DOUBLE * (1 + 0.12::DOUBLE), 6))").fetchone()[0] == 1204

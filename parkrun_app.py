@@ -67,7 +67,6 @@ from parkrun_ui import (  # shared with label_impact.py — see that module
     data_version,
     day_label,
     fmt_n,
-    fmt_target,
     leaving_runs,
     target_change,
     fmt_time,
@@ -597,7 +596,8 @@ def _render_window_runs(runs: pd.DataFrame, athlete_name: str, mode: str,
     swatch = "🟦" if mode == "buggy" else "🟨"
     st.caption(
         f"{swatch} Highlighted = the run that is the target." if n == 1 else
-        f"{swatch} Highlighted = the two runs averaged for the target: "
+        f"{swatch} Highlighted = the two runs averaged, rounded up to the "
+        f"next second, for the target: "
         + ("the 2nd and 4th-best." if n >= 4 else
            "the 2nd and 3rd-best." if n == 3 else "the best and 2nd-best.")
         + " Tap a heading to sort."
@@ -807,7 +807,7 @@ def _gap_filled_saturdays(sat: pd.DataFrame) -> pd.DataFrame:
             s.insert(0, col, val)
         out.append(s.rename_axis("run_date").reset_index())
     df = pd.concat(out, ignore_index=True)
-    df["target_fmt"] = df["target_seconds"].map(fmt_target)
+    df["target_fmt"] = df["target_seconds"].map(fmt_time)
     return df
 
 
@@ -823,7 +823,7 @@ def render_occasion(rows: pd.DataFrame, victory: bool = False) -> None:
         show_chart(_victory_fig(rows))
     d = rows.sort_values("place_rank").assign(
         Place=lambda d: d["place_rank"].map(PLACE_LABEL),
-        Target=lambda d: d["target_seconds"].map(fmt_target),
+        Target=lambda d: d["target_seconds"].map(fmt_time),
         Actual=lambda d: d["actual_seconds"].map(fmt_time),
         **{"% vs form": lambda d: d["pct_diff"].map(lambda v: f"{v:+.2f}%")},
     ).rename(columns={"athlete_name": "Athlete"})
@@ -1395,7 +1395,8 @@ with tab2:
 
     1. Each runner's **target** is a good day, not a typical one: line up their
        **latest 13 runs** in the **182 days before** the event, fastest first,
-       and take the midpoint of the **2nd and 4th-best**. With fewer runs: 3
+       and take the midpoint of the **2nd and 4th-best**, rounded up to the
+       next second (the easier way). With fewer runs: 3
        runs use the 2nd and 3rd, 2 the best and 2nd, 1 that run (it needs at
        least one run in those 182 days).
     2. We take the **% difference** between their actual time and that target.
@@ -1430,7 +1431,8 @@ with tab2:
     if section("Current form targets", "t2_targets"):
         st.caption(
             "Each of them on a good day: the midpoint of the 2nd and 4th-best "
-            "of their latest 13 runs in the last 182 days. This is the number "
+            "of their latest 13 runs in the last 182 days, rounded up to the "
+            "next second. This is the number "
             "a head-to-head is scored against. Open the popover to see the "
             "runs behind it."
         )
@@ -1474,7 +1476,7 @@ with tab2:
                             (stat_label(label) if label else "")
                             + f"<div style='font-size:{TGT_BIG};font-weight:600;"
                             f"font-variant-numeric:tabular-nums;line-height:1.15'>"
-                            f"{fmt_target(row['target_seconds'])}</div>"
+                            f"{fmt_time(row['target_seconds'])}</div>"
                             + stat_note(target_change(
                                 sat_all[(sat_all["athlete_name"] == name)
                                         & (sat_all["mode"] == mode)], tday,
@@ -1494,7 +1496,7 @@ with tab2:
                                               key=f"t2_runs_{name}_{mode}",
                                               width="stretch"):
                             st.markdown(f"**{name} — the {fmt_n(n)} {kind}runs behind "
-                                        f"the {fmt_target(row['target_seconds'])} target**")
+                                        f"the {fmt_time(row['target_seconds'])} target**")
                             _render_window_runs(target_runs, name, mode, tday)
 
     st.divider()
@@ -1842,7 +1844,7 @@ with tab4:
     st.caption(
         "Each runner's form target on every Saturday, Christmas Day and New "
         "Year's Day — the midpoint of the 2nd and 4th-best of their latest 13 "
-        "runs in the 182 days before it, the same target a head-to-head is "
+        "runs in the 182 days before it, rounded up to the next second; the same target a head-to-head is "
         "scored against (back to 2017, though it was introduced on 23 Dec "
         "2026). Each line ends at the next parkrun. Higher is faster, and a "
         "break in the line is a stretch with no runs behind it."
