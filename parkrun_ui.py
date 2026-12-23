@@ -224,14 +224,14 @@ def day_label(d) -> str:
 def target_change(series: pd.DataFrame, target_day) -> str | None:
     """The tab 2 change line for one runner and mode, from their parkrun-day
     target series (v_saturday_targets rows: run_date, target_seconds) ending
-    at `target_day`: how much the target last moved and how many weeks before
-    the target day, e.g. "▲ 9.5s faster · 2 weeks ago (5 Dec)".
+    at `target_day`: "▲ 9.5s faster than 4 weeks ago".
 
-    The last change is the latest row differing from the parkrun day before
-    it. A row whose previous parkrun day has no target (a gap of more than
-    182 days) reads "new"; None when the series has only ever had one value. Weeks round down, so a
-    change on Christmas Day still says "this week" for a Saturday target.
-    ▲ = faster, matching tab 4's axis, where faster is up."""
+    The comparison is with the target just before the last change — the
+    latest row differing from the parkrun day before it — and "y weeks ago"
+    counts from that earlier day to the target day, rounded up, so the old
+    target really was in force y weeks ago. A row whose previous parkrun day
+    has no target (a gap of more than 182 days) reads "new"; None when the
+    series has only ever had one value. ▲ = faster, as tab 4 draws it."""
     s = series.sort_values("run_date")
     d, t = list(pd.to_datetime(s["run_date"]).dt.date), list(s["target_seconds"])
     i = len(d) - 1
@@ -239,15 +239,19 @@ def target_change(series: pd.DataFrame, target_day) -> str | None:
         i -= 1
     if i == 0:
         return None          # the first target ever: nothing to compare with
-    weeks = (pd.Timestamp(target_day).date() - d[i]).days // 7
-    when = ("this week" if weeks == 0 else f"{weeks} week{'s' * (weeks != 1)} ago"
-            ) + f" ({d[i].day} {d[i]:%b})"
+    tday = pd.Timestamp(target_day).date()
+
+    def ago(day):
+        w = max(1, -(-(tday - day).days // 7))
+        return f"{w} week{'s' * (w != 1)} ago"
+
     if next_parkrun_day(d[i - 1]) != d[i]:
-        return f"new · {when}"
+        return f"new {ago(d[i])}"
     delta = t[i] - t[i - 1]
     secs = abs(delta)
-    amount = f"{secs:g}s" if secs < 60 else f"{int(secs // 60)}:{secs % 60:04.1f}".replace(".0", "")
-    return f"{'▲' if delta < 0 else '▼'} {amount} {'faster' if delta < 0 else 'slower'} · {when}"
+    amount = f"{secs:g}s" if secs < 60 else fmt_target(secs)
+    return (f"{'▲' if delta < 0 else '▼'} {amount} "
+            f"{'faster' if delta < 0 else 'slower'} than {ago(d[i - 1])}")
 
 
 def leaving_runs(dates_newest_first: list, target_day) -> dict:
@@ -270,15 +274,16 @@ def leaving_runs(dates_newest_first: list, target_day) -> dict:
 
 
 def fmt_target(sec) -> str:
-    """A target time to a tenth: '21:17.5', '21:18.0'. Targets are midpoints,
-    so half seconds are real and the scoring uses them; fmt_time would round
-    them (half to even) and hide that. A bridged target has any fraction."""
+    """A target time, with '.5' only on a half second: '21:17.5', '21:18'.
+    Targets are midpoints, so half seconds are real and scored; fmt_time would
+    round them (half to even) and hide that. A bridged target (× the handicap)
+    can have any fraction and is shown to the nearest half second."""
     if pd.isna(sec):
         return "—"
-    tenths = int(round(sec * 10))
-    h, rem = divmod(tenths, 36000)
-    m, t = divmod(rem, 600)
-    ss = f"{t // 10:02d}.{t % 10}"
+    halves = int(round(sec * 2))
+    h, rem = divmod(halves, 7200)
+    m, x = divmod(rem, 120)
+    ss = f"{x // 2:02d}" + (".5" if x % 2 else "")
     return f"{h}:{m:02d}:{ss}" if h else f"{m}:{ss}"
 
 

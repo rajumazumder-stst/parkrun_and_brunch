@@ -323,15 +323,18 @@ where they differ from the original brief, **the spec wins**.
   before the latest refresh; a parkrun day is a Saturday, **Christmas Day or
   New Year's Day** only (`parkrun_core.target_day`, SQL twin
   `parkrun_pipeline.target_day_sql`, `tests/test_target_day.py` asserts they
-  agree). Under each time a muted change line, `▲ 9.5s faster · 2 weeks ago
-  (5 Dec)` (▲ faster, ▼ slower, "new" after a gap; `parkrun_ui.target_change`).
+  agree). Under each time a muted change line, `▲ 9.5s faster than 4 weeks ago`
+  — against the target just before its last change, weeks counted from that
+  day and rounded up (▲ faster, ▼ slower, "new" after a gap;
+  `parkrun_ui.target_change`).
   In the runs-behind-it tables a muted **⌛** after the date marks a run that
   will not count for the parkrun day after: over 182 days old by then, or —
   only if none ages out — the oldest of a full 13, which leaves if they run
   that kind of run (`parkrun_ui.leaving_runs`; reason in the tooltip and a
   caption). Tab 4's y-axis is reversed, faster at the top, and each line ends
-  at the target day. Every target is shown to a tenth, `21:17.5`
-  (`parkrun_ui.fmt_target`) — tab 2's boxes and popovers, the head-to-head
+  at the target day. Every target shows its half second and only
+  that — `21:17.5`, `21:18` (`parkrun_ui.fmt_target`; a bridged target to the
+  nearest half) — tab 2's boxes and popovers, the head-to-head
   table, the victory chart and tab 4's hover — because the half second is
   real and scored; `fmt_time` rounds half to even and hid it. Kept unrounded
   by choice (23 Dec 2026): rounding up would have tied two of Raju's wins

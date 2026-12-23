@@ -83,17 +83,18 @@ def test_change_line_never_changed_is_none():
     assert target_change(s, D(2026, 12, 19)) is None
 
 
-def test_change_line_this_week_and_weeks_ago():
-    s = _series([(D(2026, 12, 5), 1210), (D(2026, 12, 12), 1200.5),
-                 (D(2026, 12, 19), 1200.5), (D(2026, 12, 25), 1200.5)])
-    assert target_change(s, D(2026, 12, 25)) == "▲ 9.5s faster · 1 week ago (12 Dec)"
+def test_change_line_weeks_ago():
+    s = _series([(D(2026, 11, 28), 1210), (D(2026, 12, 5), 1200.5),
+                 (D(2026, 12, 12), 1200.5), (D(2026, 12, 19), 1200.5),
+                 (D(2026, 12, 25), 1200.5)])
+    assert target_change(s, D(2026, 12, 25)) == "▲ 9.5s faster than 4 weeks ago"
     s2 = _series([(D(2026, 12, 19), 1200), (D(2026, 12, 25), 1290)])
-    assert target_change(s2, D(2026, 12, 25)) == "▼ 1:30 slower · this week (25 Dec)"
+    assert target_change(s2, D(2026, 12, 25)) == "▼ 1:30 slower than 1 week ago"
 
 
 def test_change_line_after_a_gap_is_new():
     s = _series([(D(2026, 1, 3), 1300), (D(2026, 12, 12), 1250), (D(2026, 12, 19), 1250)])
-    assert target_change(s, D(2026, 12, 25)) == "new · 1 week ago (12 Dec)"
+    assert target_change(s, D(2026, 12, 25)) == "new 2 weeks ago"
 
 
 def test_view_ends_at_target_day_with_holiday_rows():
@@ -114,7 +115,8 @@ def test_view_ends_at_target_day_with_holiday_rows():
 def test_fmt_target_shows_the_half_second():
     from parkrun_ui import fmt_target
     assert fmt_target(1277.5) == "21:17.5"
-    assert fmt_target(1278) == "21:18.0"
-    assert fmt_target(1530.48) == "25:30.5"      # a bridged target
-    assert fmt_target(3599.96) == "1:00:00.0"
+    assert fmt_target(1278) == "21:18"
+    assert fmt_target(1530.48) == "25:30.5"      # a bridged target, nearest half
+    assert fmt_target(1530.2) == "25:30"
+    assert fmt_target(3599.9) == "1:00:00"
     assert fmt_target(float("nan")) == "—"
