@@ -156,8 +156,9 @@ def unchanged_share(trend):
 def main() -> None:
     b.self_check()
     runs, series, parts, app, handicap = b.load(b.resolve_db())
-    handicap = b.method_handicap(OLD, handicap, runs)   # the old method's, now the DB holds M5's
-    hc = {OLD: handicap, NEW: b.method_handicap(NEW, handicap, runs)}
+    # Each method's own (M0 pins the pre-switch values); `handicap` stays the DB's,
+    # since history() and handicaps() apply the overrides themselves.
+    hc = {m: b.method_handicap(m, handicap, runs) for m in (OLD, NEW)}
     tg = {m: b.targets(parts, series, hc[m], b.RULES[m]) for m in (OLD, NEW)}
     h2h = {m: b.rank(t) for m, t in tg.items()}
     b.check_app(h2h[NEW], app)

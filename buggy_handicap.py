@@ -198,7 +198,7 @@ def render_handicap(version: str) -> None:
     st.markdown(
         "`buggy_handicap` is the multiplicative cost of pushing a buggy, one "
         "number per athlete. The head-to-head uses it **only** to bridge a "
-        "target when an athlete has no runs of that mode in the 91-day window "
+        "target when an athlete has no runs of that mode in the 182 days before "
         "— it is not applied to `v_saturday_targets` or `current_targets`. "
         "Everything below is recomputed from the labels currently in this "
         "database."

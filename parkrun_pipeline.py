@@ -119,7 +119,9 @@ BUGGY_HANDICAP_DEFAULT = 0.15
 # George's is measured (first buggy run to 5 Dec 2026, inside all three
 # buggy_handicap.py intervals); Duncan's is 'agreed', because his estimates
 # disagree on sign (raw +6.7%, same-course -0.1%), which fails the measured bar.
-M5_HANDICAPS = {3087156: (0.12, "measured"), 5462426: (0.05, "agreed")}
+# Third value: the buggy labels to 5 Dec 2026 the figures rest on — constants,
+# not counted at migration time, which on a fresh bootstrap would find none.
+M5_HANDICAPS = {3087156: (0.12, "measured", 36), 5462426: (0.05, "agreed", 13)}
 # The values each row held before the switch; the migration moves only a row
 # still holding exactly these, so a later re-measurement is never overwritten.
 PRE_M5_HANDICAPS = {3087156: (0.13, "measured"), 5462426: (BUGGY_HANDICAP_DEFAULT, "default")}
@@ -1026,24 +1028,21 @@ def migrate_m5_handicaps(con: duckdb.DuckDBPyConnection) -> None:
 
     Only a row still holding exactly its pre-switch value (or the fresh-seed
     placeholder) moves, so this is idempotent and never overwrites a later
-    re-measurement. n_buggy_labels counts the buggy labels to 5 Dec 2026, the
-    data the M5 figures were measured on.
+    re-measurement. n_buggy_labels is the count of buggy labels to 5 Dec 2026,
+    the data the M5 figures were measured on (a constant in M5_HANDICAPS).
     """
-    for aid, (h, method) in M5_HANDICAPS.items():
+    for aid, (h, method, n_labels) in M5_HANDICAPS.items():
         old_h, old_m = PRE_M5_HANDICAPS[aid]
         n = con.execute(
             f"""
             UPDATE {SCHEMA}.buggy_handicap
-            SET handicap = ?, method = ?, computed_at = now(),
-                n_buggy_labels = (SELECT count(*) FROM {SCHEMA}.run_modes
-                                  WHERE athlete_id = ? AND is_buggy
-                                    AND run_date <= DATE '2026-12-05')
+            SET handicap = ?, method = ?, computed_at = now(), n_buggy_labels = ?
             WHERE athlete_id = ?
               AND ((handicap = ? AND method = ?)
                    OR (handicap = {BUGGY_HANDICAP_DEFAULT} AND method = 'default'))
             RETURNING athlete_id
             """,
-            [h, method, aid, aid, old_h, old_m],
+            [h, method, n_labels, aid, old_h, old_m],
         ).fetchall()
         if n:
             log(f"  buggy_handicap: {aid} -> {h} ({method}), the M5 value")

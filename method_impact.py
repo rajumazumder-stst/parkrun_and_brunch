@@ -210,7 +210,7 @@ def render_impact(version: str) -> None:
     only_bridged = c_bridged.checkbox(
         f"Only the ones that used the handicap bridge ({fmt_n(n_bridged)})",
         value=False, disabled=n_bridged == 0,
-        help="A participant with no runs of that mode in the 91-day window, whose "
+        help="A participant with no runs of that mode in the 182 days before, whose "
              "target was borrowed from the other mode and scaled by their handicap.",
     )
     keep = pd.Series(True, index=cmp.index)

@@ -270,7 +270,7 @@ def self_check() -> None:
     series = {(1, "nonbuggy"): {"dates": days[:3], "times": np.array([1300.0, 1260.0, 1330.0])},
               (1, "buggy"): {"dates": days[3:], "times": np.array([1500.0])}}
     h = history(runs, series, {1: 0.10})
-    for m, hc in (("M0", 1.10), ("M5", 1.12)):                                   # M5 uses its own George handicap
+    for m, hc in (("M0", 1.13), ("M5", 1.12)):                                   # each method's own George handicap (M0: pre-switch)
         r = h[(h["method"] == m) & (h["mode"] == "buggy")].iloc[0]
         assert (r["status"], r["reason"]) == ("none", "borrowed") and np.isclose(r["target_before"], b.RULES[m](series[1, "nonbuggy"], days[3])[0] * hc)
         assert h[(h["method"] == m) & (h["mode"] == "nonbuggy")]["reason"].iloc[0] == "no target before"

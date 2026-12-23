@@ -1413,18 +1413,17 @@ with tab2:
                         unsafe_allow_html=True,
                     )
                     shown = [(m, g[g["mode"] == m].iloc[0]) for m in ("nonbuggy", "buggy")
-                             if not g[(g["mode"] == m) & (g["n_window"] > 0)].empty]
-                    if not shown:
-                        st.caption("No runs in the last 182 days.")
-                    # A label above each time only when there are two: an
-                    # athlete with no buggy runs shows one time and nothing else,
-                    # since a label would imply a second target exists.
+                             if (g["mode"] == m).any()]
+                    # A label above the time, except on a lone regular target:
+                    # an athlete with no buggy runs shows one time and nothing
+                    # else, since a label would imply a second target exists.
+                    # A buggy target is always labelled — the 🛒 lives there.
                     for i, (mode, row) in enumerate(shown):
                         if i:
                             st.markdown(f"<div style='height:{TGT_GAP}'></div>",
                                         unsafe_allow_html=True)
                         label = (f"With buggy {BUGGY_GLYPH}" if mode == "buggy"
-                                 else "Regular") if len(shown) > 1 else ""
+                                 else "Regular" if len(shown) > 1 else "")
                         st.markdown(
                             (stat_label(label) if label else "")
                             + f"<div style='font-size:{TGT_BIG};font-weight:600;"
@@ -1432,7 +1431,10 @@ with tab2:
                             f"{fmt_time(row['target_seconds'])}</div>",
                             unsafe_allow_html=True,
                         )
-                        n = int(row["n_window"])
+                        # Counted from the rows the popover lists, so the button
+                        # can never promise a different number from the table.
+                        n = int(((target_runs["athlete_name"] == name)
+                                 & (target_runs["mode"] == mode)).sum())
                         kind = "buggy " if mode == "buggy" else ("regular " if len(shown) > 1 else "")
                         with closable_popover(f"{fmt_n(n)} {kind}runs behind it",
                                               key=f"t2_runs_{name}_{mode}",

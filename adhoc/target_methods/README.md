@@ -7,8 +7,8 @@ tested against it:
 
 | | Target | Too few runs |
 |---|---|---|
-| **M0** (current) | median of the same-mode runs in the 91 days before | — |
-| **M5** | the latest 13 same-mode runs in the 182 days before; midpoint of 2nd and 4th-best | 3 runs: 2nd and 3rd · 2: best and 2nd · 1: that run · bridged with its own handicaps: **George 12%, Duncan 5%** (the database's 13% and 15%) |
+| **M0** (pre-switch; the app's until 23 Dec 2026) | median of the same-mode runs in the 91 days before | — |
+| **M5** | the latest 13 same-mode runs in the 182 days before; midpoint of 2nd and 4th-best | 3 runs: 2nd and 3rd · 2: best and 2nd · 1: that run · bridged with its own handicaps: **George 12%, Duncan 5%** (the app's since 23 Dec 2026; M0 keeps the pre-switch 13% and 15%) |
 | **M6** | the latest 13 same-mode runs in the 182 days before; the point 3/14 of the way along them (Weibull position): the 3rd-best of 13 | the point moves towards the best, and is the best below 4 runs · **buggy floor**: under 5 buggy runs, the regular target × (1 + handicap) |
 | **M7** | as M6 at the 25% point: halfway between the 3rd and 4th-best of 13 | as M6 |
 | **M8** | M5 | M5's, handicaps included, plus the **buggy floor** |
