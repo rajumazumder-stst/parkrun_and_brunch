@@ -58,7 +58,6 @@ from parkrun_ui import (  # shared with label_impact.py — see that module
     _victory_fig,
     HL_BUGGY,
     HL_REGULAR,
-    REGULAR_LABEL,
     STAT_LINE,
     STAT_PHONE_BREAKPOINT,
     STAT_PHONE_SMALL,
@@ -78,8 +77,9 @@ from parkrun_ui import (  # shared with label_impact.py — see that module
     stat_phone_css,
     stat_value,
 )
-from where_next import (PLANNER_SKIP_KEYS, RANGE_ROW_CSS, render_h2h_view,
-                        render_planner, view_toggle)
+from where_next import (PLANNER_SKIP_KEYS, RANGE_ROW_CSS, ResultsTable,
+                        render_h2h_view, render_planner, results_table_html,
+                        view_toggle)
 
 # Logo built by scripts/build_app_icon.py (three runners in ATHLETE_COLORS on
 # a fried egg). Resolved off __file__, not the CWD, so it survives being launched
@@ -518,81 +518,57 @@ def _fmt_uk_date(d) -> str:
     return pd.Timestamp(d).strftime("%a %d %b %Y")
 
 
-def _render_window_runs(runs: pd.DataFrame, athlete_name: str) -> None:
-    """One table of an athlete's target-window runs (date desc), covering BOTH
-    modes, with the run(s) that set each mode's target highlighted.
+def window_runs_table(runs: pd.DataFrame, athlete_name: str, mode: str) -> ResultsTable | None:
+    """One athlete's runs behind ONE target (one mode), newest first, as a
+    sortable table: Rank (1 = fastest of these runs), Date, parkrun, Time,
+    with the pair whose midpoint is the target highlighted (pair_ranks).
 
-    One box per athlete rather than one per target: splitting it into two
-    tables made you open two popovers to see one stretch of running. The
-    highlight is computed PER MODE, though — each target is the midpoint of its
-    own runs' 2nd and 4th-best, so a single highlighted pair would misrepresent
-    which runs set which target.
-    """
-    g = (
-        runs[runs["athlete_name"] == athlete_name]
-        .sort_values("run_date", ascending=False)
-        .reset_index(drop=True)
-    )
+    Only parkrun wraps, so on a phone that column narrows instead of the
+    table scrolling sideways. Rank is by time, ties broken by date like the
+    highlight, so "2nd and 4th" in the caption are the rows ranked 2 and 4."""
+    g = runs[(runs["athlete_name"] == athlete_name) & (runs["mode"] == mode)]
     if g.empty:
+        return None
+    by_time = g.sort_values(["time_seconds", "run_date"], kind="stable")
+    rank = pd.Series(range(1, len(g) + 1), index=by_time.index)
+    hl = {by_time.index[k] for k in pair_ranks(len(g))}
+    g = g.sort_values("run_date", ascending=False)
+    style = HL_BUGGY if mode == "buggy" else HL_REGULAR
+    return ResultsTable(
+        cols=[
+            ("Rank", [str(rank[i]) for i in g.index], [int(rank[i]) for i in g.index]),
+            ("Date", list(g["run_date"].dt.strftime("%-d %b %Y")),
+             list(g["run_date"].dt.strftime("%Y-%m-%d"))),
+            ("parkrun", list(g["short_name"]), list(g["short_name"])),
+            ("Time", [fmt_time(t) for t in g["time_seconds"]], list(g["time_seconds"].astype(float))),
+        ],
+        greyed=(), bold=(), wrap=("parkrun",),
+        row_style=[style if i in hl else "" for i in g.index],
+    )
+
+
+def _render_window_runs(runs: pd.DataFrame, athlete_name: str, mode: str) -> None:
+    """The popover body for one target: its runs, sortable, the pair that sets
+    it highlighted. One popover per target (not one per athlete since
+    23 Dec 2026): each target is set by its own runs, so listing them apart
+    says which runs made which number without a two-colour key."""
+    t = window_runs_table(runs, athlete_name, mode)
+    if t is None:
         st.caption("No runs in the window.")
         return
-
-    has_modes = "mode" in g.columns and g["is_buggy"].any()
-    groups = (
-        [(m, g[g["mode"] == m]) for m in ("nonbuggy", "buggy")] if has_modes
-        else [(None, g)]
+    tid = f"t2-runs-{athlete_name}-{mode}".lower()
+    # Tighter cells than the planner's table, so four columns fit a phone.
+    st.html(f"<style>#{tid} th, #{tid} td {{ padding:.35rem .4rem; }}</style>"
+            + results_table_html(t, table_id=tid), unsafe_allow_javascript=True)
+    n = len(t.cols[0][1])
+    swatch = "🟦" if mode == "buggy" else "🟨"
+    st.caption(
+        f"{swatch} Highlighted = the run that is the target." if n == 1 else
+        f"{swatch} Highlighted = the two runs averaged for the target: "
+        + ("the 2nd and 4th-best." if n >= 4 else
+           "the 2nd and 3rd-best." if n == 3 else "the best and 2nd-best.")
+        + " Tap a heading to sort."
     )
-    # The pair by *time* within each mode whose midpoint is the target: the
-    # 2nd and 4th-best, fewer runs per pair_ranks. Colour-coded by mode — two
-    # targets, two highlights, so the reader can see at a glance which runs
-    # produced which number.
-    med: dict[int, str] = {}
-    for m, sub in groups:
-        if sub.empty:
-            continue
-        by_time = sub["time_seconds"].sort_values(kind="stable").index.tolist()
-        idx = {by_time[k] for k in pair_ranks(len(by_time))}
-        style = HL_BUGGY if m == "buggy" else HL_REGULAR
-        med.update({i: style for i in idx})
-
-    # Glyph appended to the parkrun name rather than given a column of its own:
-    # these rows are all one athlete, so there is no name to hang it on, and a
-    # column used by a handful of rows costs more width than it earns.
-    venue = g["short_name"]
-    if has_modes:
-        venue = [f"{v} {BUGGY_GLYPH}" if b else v
-                 for v, b in zip(g["short_name"], g["is_buggy"])]
-    disp = pd.DataFrame({
-        "Date": g["run_date"].dt.strftime("%d %b %Y"),
-        "parkrun": venue,
-        "Time": g["time_seconds"].map(fmt_time),
-    })
-
-    def _hl(row):
-        style = med.get(row.name, "")
-        return [style for _ in row]
-
-    st.dataframe(
-        disp.style.apply(_hl, axis=1),
-        hide_index=True,
-        width="stretch",
-    )
-    if has_modes:
-        counts = " · ".join(
-            f"{fmt_n(len(sub))} {BUGGY_GLYPH if m == 'buggy' else REGULAR_LABEL}"
-            for m, sub in groups if not sub.empty
-        )
-        st.caption(
-            f"{counts}. Highlighted = the two runs averaged for that target "
-            f"— 🟨 {REGULAR_LABEL}, 🟦 {BUGGY_GLYPH} (the 2nd and 4th-best; "
-            f"with fewer than 4 runs, the nearest pair, or the one run)."
-        )
-    else:
-        kind = ("the run that is the target" if len(g) == 1
-                else "the two runs averaged for the target (the 2nd and "
-                     "4th-best; with fewer than 4 runs, the nearest pair)")
-        st.caption(f"🟨 Highlighted = {kind}.")
-
 
 # One type size for the scope label and the where/when line, a larger one for
 # the time itself — the block's whole point is that the times read first. The
@@ -1421,10 +1397,9 @@ with tab2:
         if targets.empty:
             st.info("No current targets yet — run a refresh.")
         else:
-            # ONE BOX PER ATHLETE, holding their non-buggy target first and their
-            # buggy target second. Two athletes now have two current forms each, and
-            # a flat row of five tiles buried whose target belonged to whom.
-            # Athletes in display order (George, Raju, Duncan), never by target.
+            # ONE BOX PER ATHLETE, holding their regular target and its runs,
+            # then their buggy target and its runs. Athletes in display order
+            # (George, Raju, Duncan), never by target.
             names = [n for n in ATHLETE_COLORS if n in set(targets["athlete_name"])]
             cols = st.columns(len(names))
             for col, name in zip(cols, names):
@@ -1437,46 +1412,34 @@ with tab2:
                         f" {name}</div>",
                         unsafe_allow_html=True,
                     )
-                    # One line: regular target, then the buggy one after a slash,
-                    # marked with the trolley. An athlete with no buggy runs shows
-                    # a single time and nothing else — a label or separator would
-                    # imply a second target exists.
-                    parts, shown = [], 0
-                    for mode in ("nonbuggy", "buggy"):
-                        row = g[g["mode"] == mode] if "mode" in g else g
-                        if row.empty:
-                            continue
-                        row = row.iloc[0]
-                        n = int(row["n_window"])
-                        if not n:
-                            continue
-                        t = fmt_time(row["target_seconds"])
-                        parts.append(f"{BUGGY_GLYPH} {t}" if mode == "buggy" else t)
-                        shown += n
-                    st.markdown(
-                        f"<div style='font-size:{TGT_BIG};font-weight:600;"
-                        f"font-variant-numeric:tabular-nums;line-height:1.15'>"
-                        f"{' / '.join(parts) if parts else '—'}</div>",
-                        unsafe_allow_html=True,
-                    )
-
-                    # ONE popover per athlete, covering both targets' runs: a box
-                    # per target meant opening two to see one stretch of running.
-                    if shown:
+                    shown = [(m, g[g["mode"] == m].iloc[0]) for m in ("nonbuggy", "buggy")
+                             if not g[(g["mode"] == m) & (g["n_window"] > 0)].empty]
+                    if not shown:
+                        st.caption("No runs in the last 182 days.")
+                    # A label above each time only when there are two: an
+                    # athlete with no buggy runs shows one time and nothing else,
+                    # since a label would imply a second target exists.
+                    for i, (mode, row) in enumerate(shown):
+                        if i:
+                            st.markdown(f"<div style='height:{TGT_GAP}'></div>",
+                                        unsafe_allow_html=True)
+                        label = (f"With buggy {BUGGY_GLYPH}" if mode == "buggy"
+                                 else "Regular") if len(shown) > 1 else ""
                         st.markdown(
-                            f"<div style='height:{TGT_GAP}'></div>",
+                            (stat_label(label) if label else "")
+                            + f"<div style='font-size:{TGT_BIG};font-weight:600;"
+                            f"font-variant-numeric:tabular-nums;line-height:1.15'>"
+                            f"{fmt_time(row['target_seconds'])}</div>",
                             unsafe_allow_html=True,
                         )
-                        total = len(target_runs[target_runs["athlete_name"] == name])
-                        with closable_popover(f"{fmt_n(total)} runs behind it",
-                                              key=f"t2_runs_{name}",
+                        n = int(row["n_window"])
+                        kind = "buggy " if mode == "buggy" else ("regular " if len(shown) > 1 else "")
+                        with closable_popover(f"{fmt_n(n)} {kind}runs behind it",
+                                              key=f"t2_runs_{name}_{mode}",
                                               width="stretch"):
-                            st.markdown(
-                                f"**{name} — the {fmt_n(total)} runs behind the target**"
-                            )
-                            _render_window_runs(target_runs, name)
-                    else:
-                        st.caption("No runs in the last 182 days.")
+                            st.markdown(f"**{name} — the {fmt_n(n)} {kind}runs behind "
+                                        f"the {fmt_time(row['target_seconds'])} target**")
+                            _render_window_runs(target_runs, name, mode)
 
     st.divider()
     if section("Latest head-to-head", "t2_latest"):

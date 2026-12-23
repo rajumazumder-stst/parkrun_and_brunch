@@ -48,6 +48,19 @@ def test_no_runs_gives_null_not_zero():
     assert l is None and target is None
 
 
+def test_left_join_with_no_match_is_an_empty_window():
+    """A LEFT JOIN with no matching run gives one all-NULL row; that must read
+    as no runs (NULL list), not as one run with no time — the bug that drew an
+    empty Raju 🛒 line on tab 4 (23 Dec 2026)."""
+    con = duckdb.connect()
+    con.execute("CREATE TABLE g (k INTEGER); INSERT INTO g VALUES (1)")
+    con.execute("CREATE TABLE r (k INTEGER, d INTEGER, t DOUBLE)")
+    l = con.execute(
+        f"SELECT {pp.latest_runs_sql('r.t', 'r.d')} FROM g LEFT JOIN r USING (k) GROUP BY g.k"
+    ).fetchone()[0]
+    assert l is None
+
+
 def test_same_day_double_keeps_the_slower_at_the_cut():
     """The adhoc rule sorts by date then time and takes the last 13, so when
     the cut splits a same-day double, the faster of the two is dropped."""

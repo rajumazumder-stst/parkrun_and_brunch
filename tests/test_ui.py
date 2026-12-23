@@ -228,6 +228,25 @@ def _keys_under(node) -> set:
     return out
 
 
+@pytest.mark.skipif(not parkrun_core.SNAPSHOT.exists(), reason="no snapshot")
+def test_target_popovers_one_per_target_highlighting_the_pair(monkeypatch):
+    """Tab 2: one popover per target, each a sortable Rank/Date/parkrun/Time
+    table whose highlighted rows are exactly the pair that sets the target
+    (ranks 2 and 4 with 4+ runs; pair_ranks below), only parkrun wrapping."""
+    import re
+    at = _run_app(monkeypatch)
+    tables = [h.proto.body for h in at.get("html") if 'id="t2-runs-' in h.proto.body]
+    assert tables
+    for h in tables:
+        assert re.findall(r"<th[^>]*>([^<]+)<", h) == ["Rank", "Date", "parkrun", "Time"]
+        rows = re.findall(r"<tr>(.*?)</tr>", h)[1:] or re.findall(r"<tr>(.*?)</tr>", h)
+        body = [r for r in rows if "<td" in r]
+        ranks = [int(re.search(r">(\d+)</td>", r).group(1)) for r in body
+                 if "background-color" in r]
+        assert sorted(ranks) == sorted({k + 1 for k in parkrun_core.pair_ranks(len(body))})
+        assert len(re.findall(r'<td[^>]*white-space:normal', h)) == len(body)   # parkrun cells only
+
+
 @pytest.mark.parametrize("app", ["http://localhost:8501/",
                                  "https://parkrun-and-brunch.streamlit.app/~/+/"])
 def test_manifest_start_url_opens_the_site_root(app):

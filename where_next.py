@@ -1408,12 +1408,17 @@ class ResultsTable:
     """`cols` is [(header, cell texts, sort keys)]; `greyed` and `bold` name
     the headers styled as not ranked and as the ranking total; `titles` maps
     a header to each cell's tooltip (the country's name under its flag);
-    `raw` names the headers whose cell texts are already HTML."""
+    `raw` names the headers whose cell texts are already HTML; `wrap` names
+    the headers whose text may wrap (every other cell stays on one line), so a
+    narrow screen squeezes that column instead of scrolling sideways;
+    `row_style` is an optional CSS string per row (a highlighted run)."""
 
-    def __init__(self, cols, greyed, bold, titles=None, raw=()):
+    def __init__(self, cols, greyed, bold, titles=None, raw=(), wrap=(), row_style=None):
         self.cols, self.greyed, self.bold = cols, greyed, bold
         self.titles = titles or {}
         self.raw = set(raw)
+        self.wrap = set(wrap)
+        self.row_style = row_style
 
     @property
     def columns(self) -> list:
@@ -1440,8 +1445,12 @@ def results_table_html(t: ResultsTable, table_id: str = "t5-results") -> str:
     numeric = {h for h, _, keys in t.cols
                if all(isinstance(k, (int, float)) or k is None for k in keys)}
 
-    def style(h, header=False):
+    def style(h, header=False, row=None):
         out = []
+        if h in t.wrap:
+            out.append("white-space:normal;overflow-wrap:anywhere")
+        if row is not None and t.row_style and t.row_style[row]:
+            out.append(t.row_style[row])
         if h in t.greyed:
             out.append(GREY_STYLE)
         if h in t.bold:
@@ -1457,7 +1466,7 @@ def results_table_html(t: ResultsTable, table_id: str = "t5-results") -> str:
     rows = []
     for i in range(n):
         cells = "".join(
-            f'<td data-v="{escape(_sort_key(keys[i]))}"{style(h)}'
+            f'<td data-v="{escape(_sort_key(keys[i]))}"{style(h, row=i)}'
             + (f' title="{escape(t.titles[h][i])}"' if h in t.titles else "")
             + f'>{texts[i] if h in t.raw else escape(str(texts[i]))}</td>'
             for h, texts, keys in t.cols)

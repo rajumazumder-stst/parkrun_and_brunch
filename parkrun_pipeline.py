@@ -684,9 +684,13 @@ def latest_runs_sql(time: str, date: str, where: str = "TRUE") -> str:
     """Aggregate expression: the latest TARGET_RUNS times (rows matching
     `where`), sorted fastest first. Same-day doubles keep the slower when the
     cut falls between them, as the adhoc M5 rule does (its series sorts by
-    date then time and takes the last 13). NULL when no row matches."""
+    date then time and takes the last 13). NULL when no row matches.
+
+    NULL times are filtered here, not left to the caller: a LEFT JOIN with no
+    match yields one all-NULL row, and list() keeps NULLs, so without this an
+    empty window would read as [NULL] — one run, no target."""
     return (f"list_sort(list_slice(list({time} ORDER BY {date} DESC, {time} DESC)"
-            f" FILTER (WHERE {where}), 1, {TARGET_RUNS}))")
+            f" FILTER (WHERE {time} IS NOT NULL AND ({where})), 1, {TARGET_RUNS}))")
 
 
 def pair_mid_sql(lst: str) -> str:
