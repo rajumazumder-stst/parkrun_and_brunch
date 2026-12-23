@@ -114,7 +114,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
  <div class="hero">
   <div>
    <h1>Targets from your good days</h1>
-   <p class="lede"><span id="why"></span> The proposal: your target becomes the midpoint of your <b>2nd and 4th-best</b> of your latest 13 runs within 182 days (6 months), instead of the middle of your runs in the last 91 days (3 months). Every head-to-head since <span id="first"></span> recalculated: <b id="nchg"></b> of <span id="nocc"></span> winners change. The costs: targets get faster for everyone, a bad patch takes longer to ease, and streaky runners, Duncan most, win less.</p>
+   <p class="lede"><span id="why"></span> The proposal: your target becomes the midpoint of your <b>2nd and 4th-best</b> of your latest 13 runs within 182 days (6 months), to the nearest second, instead of the middle of your runs in the last 91 days (3 months). Every head-to-head since <span id="first"></span> recalculated: <b id="nchg"></b> of <span id="nocc"></span> winners change. The costs: targets get faster for everyone, a bad patch takes longer to ease, and streaky runners, Duncan most, win less.</p>
    <p class="muted small">Proposed by Raju · results to <span id="datato"></span> · scoring is unchanged: still % against your own target</p>
   </div>
   <div>
@@ -154,7 +154,9 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <li><b>13 down to 4 runs:</b> midpoint of the 2nd and 4th-best.</li>
   <li><b>3 runs:</b> midpoint of the 2nd and 3rd. <b>2 runs:</b> midpoint of the two. <b>1 run:</b> that run.</li>
   <li><b>4 or fewer runs:</b> every run can count. A walk can be your 4th-best and pull the target slower; this mostly affects buggy targets early on.</li>
+  <li><b>Rounded to the nearest second</b> (added 23 Dec 2026): a half second rounds up, to the easier target, so a midpoint of 21:17.5 becomes 21:18. A buggy target borrowed from your regular one through the handicap is rounded once, after the handicap.</li>
  </ul>
+ <p class="small muted">The figures on this page were worked out before rounding was added, so some targets here still end in .5. Rounding turns 2 of 219 head-to-heads, both narrow wins for Raju over George, into dead heats; no other result changes.</p>
  <p id="steadyline"></p>
  <h3>Try it</h3>
  <p>Start from someone's latest 13 regular runs, change any time or type a new run, and see next week's target.</p>
