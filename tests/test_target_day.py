@@ -87,14 +87,17 @@ def test_change_line_weeks_ago():
     s = _series([(D(2026, 11, 28), 1210), (D(2026, 12, 5), 1200.5),
                  (D(2026, 12, 12), 1200.5), (D(2026, 12, 19), 1200.5),
                  (D(2026, 12, 25), 1200.5)])
-    assert target_change(s, D(2026, 12, 25)) == "▲ 9.5s faster than 4 weeks ago"
+    runs = [D(2026, 11, 21), D(2026, 11, 28), D(2026, 12, 12)]
+    assert target_change(s, D(2026, 12, 25), runs) == "▲ 9.5s faster than 2 runs/4 weeks prior"
     s2 = _series([(D(2026, 12, 19), 1200), (D(2026, 12, 25), 1290)])
-    assert target_change(s2, D(2026, 12, 25)) == "▼ 1:30 slower than 1 week ago"
+    assert target_change(s2, D(2026, 12, 25), [D(2026, 12, 19)]) == "▼ 1:30 slower than 1 run/1 week prior"
+    # an age-out alone moves a target with no new run
+    assert target_change(s2, D(2026, 12, 25)) == "▼ 1:30 slower than 0 runs/1 week prior"
 
 
 def test_change_line_after_a_gap_is_new():
     s = _series([(D(2026, 1, 3), 1300), (D(2026, 12, 12), 1250), (D(2026, 12, 19), 1250)])
-    assert target_change(s, D(2026, 12, 25)) == "new 2 weeks ago"
+    assert target_change(s, D(2026, 12, 25)) == "new 2 weeks prior"
 
 
 def test_view_ends_at_target_day_with_holiday_rows():

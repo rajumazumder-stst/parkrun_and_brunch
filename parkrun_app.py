@@ -411,6 +411,19 @@ def load_personal_bests(version, runs_filter: str = "all") -> pd.DataFrame:
 
 
 @st.cache_data(show_spinner=False)
+def load_mode_run_dates(version) -> pd.DataFrame:
+    """Every timed run's date by athlete and mode, for the change line's
+    "y runs prior" count."""
+    return _read_sql(
+        """
+        SELECT a.athlete_name, r.mode, r.run_date
+        FROM parkrun.v_results_moded r JOIN parkrun.athletes a USING (athlete_id)
+        WHERE r.time_seconds IS NOT NULL
+        """
+    )
+
+
+@st.cache_data(show_spinner=False)
 def load_saturday_targets(version) -> pd.DataFrame:
     return _with_date_cols(_read_sql("SELECT * FROM parkrun.v_saturday_targets"))
 
@@ -1432,6 +1445,7 @@ with tab2:
             # Christmas / New Year's Day (parkrun_core.target_day).
             st.markdown(f"**Target for {day_label(tday)}**")
             sat_all = load_saturday_targets(_ver)
+            mode_runs = load_mode_run_dates(_ver)
             names = [n for n in ATHLETE_COLORS if n in set(targets["athlete_name"])]
             cols = st.columns(len(names))
             for col, name in zip(cols, names):
@@ -1463,7 +1477,10 @@ with tab2:
                             f"{fmt_target(row['target_seconds'])}</div>"
                             + stat_note(target_change(
                                 sat_all[(sat_all["athlete_name"] == name)
-                                        & (sat_all["mode"] == mode)], tday) or "")
+                                        & (sat_all["mode"] == mode)], tday,
+                                mode_runs.loc[(mode_runs["athlete_name"] == name)
+                                              & (mode_runs["mode"] == mode), "run_date"])
+                                or "")
                             # Breathing room between the time and its popover.
                             + f"<div style='height:{TGT_GAP}'></div>",
                             unsafe_allow_html=True,

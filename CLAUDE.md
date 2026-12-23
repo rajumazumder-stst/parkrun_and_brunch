@@ -323,9 +323,9 @@ where they differ from the original brief, **the spec wins**.
   before the latest refresh; a parkrun day is a Saturday, **Christmas Day or
   New Year's Day** only (`parkrun_core.target_day`, SQL twin
   `parkrun_pipeline.target_day_sql`, `tests/test_target_day.py` asserts they
-  agree). Under each time a muted change line, `▲ 9.5s faster than 4 weeks ago`
-  — against the target just before its last change, weeks counted from that
-  day and rounded up (▲ faster, ▼ slower, "new" after a gap;
+  agree). Under each time a muted change line, `▲ 9.5s faster than 2 runs/4 weeks
+  prior` — against the target just before its last change; the runs are that
+  mode's runs since then, the weeks counted from that day and rounded up (▲ faster, ▼ slower, "new" after a gap;
   `parkrun_ui.target_change`).
   In the runs-behind-it tables a muted **⌛** after the date marks a run that
   will not count for the parkrun day after: over 182 days old by then, or —

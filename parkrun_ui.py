@@ -221,15 +221,17 @@ def day_label(d) -> str:
     return pd.Timestamp(d).strftime("%a %-d %b")
 
 
-def target_change(series: pd.DataFrame, target_day) -> str | None:
+def target_change(series: pd.DataFrame, target_day, run_dates=()) -> str | None:
     """The tab 2 change line for one runner and mode, from their parkrun-day
     target series (v_saturday_targets rows: run_date, target_seconds) ending
-    at `target_day`: "▲ 9.5s faster than 4 weeks ago".
+    at `target_day`, and the dates of their runs of that mode:
+    "▲ 9.5s faster than 2 runs/4 weeks prior".
 
     The comparison is with the target just before the last change — the
-    latest row differing from the parkrun day before it — and "y weeks ago"
-    counts from that earlier day to the target day, rounded up, so the old
-    target really was in force y weeks ago. A row whose previous parkrun day
+    latest row differing from the parkrun day before it. "y runs" are the
+    runs of this mode on or after that earlier day and before the target day
+    (the runs the old target did not yet include); "z weeks" counts from that
+    day to the target day, rounded up. A row whose previous parkrun day
     has no target (a gap of more than 182 days) reads "new"; None when the
     series has only ever had one value. ▲ = faster, as tab 4 draws it."""
     s = series.sort_values("run_date")
@@ -241,17 +243,19 @@ def target_change(series: pd.DataFrame, target_day) -> str | None:
         return None          # the first target ever: nothing to compare with
     tday = pd.Timestamp(target_day).date()
 
-    def ago(day):
+    def weeks(day):
         w = max(1, -(-(tday - day).days // 7))
-        return f"{w} week{'s' * (w != 1)} ago"
+        return f"{w} week{'s' * (w != 1)}"
 
     if next_parkrun_day(d[i - 1]) != d[i]:
-        return f"new {ago(d[i])}"
+        return f"new {weeks(d[i])} prior"
+    n = sum(d[i - 1] <= pd.Timestamp(r).date() < tday for r in run_dates)
     delta = t[i] - t[i - 1]
     secs = abs(delta)
     amount = f"{secs:g}s" if secs < 60 else fmt_target(secs)
     return (f"{'▲' if delta < 0 else '▼'} {amount} "
-            f"{'faster' if delta < 0 else 'slower'} than {ago(d[i - 1])}")
+            f"{'faster' if delta < 0 else 'slower'} than "
+            f"{n} run{'s' * (n != 1)}/{weeks(d[i - 1])} prior")
 
 
 def leaving_runs(dates_newest_first: list, target_day) -> dict:
