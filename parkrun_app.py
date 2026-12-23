@@ -596,8 +596,8 @@ def _render_window_runs(runs: pd.DataFrame, athlete_name: str, mode: str,
     swatch = "🟦" if mode == "buggy" else "🟨"
     st.caption(
         f"{swatch} Highlighted = the run that is the target." if n == 1 else
-        f"{swatch} Highlighted = the two runs averaged, rounded up to the "
-        f"next second, for the target: "
+        f"{swatch} Highlighted = the two runs averaged, to the nearest "
+        f"second (a half rounds up), for the target: "
         + ("the 2nd and 4th-best." if n >= 4 else
            "the 2nd and 3rd-best." if n == 3 else "the best and 2nd-best.")
         + " Tap a heading to sort."
@@ -1395,8 +1395,8 @@ with tab2:
 
     1. Each runner's **target** is a good day, not a typical one: line up their
        **latest 13 runs** in the **182 days before** the event, fastest first,
-       and take the midpoint of the **2nd and 4th-best**, rounded up to the
-       next second (the easier way). With fewer runs: 3
+       and take the midpoint of the **2nd and 4th-best**, to the nearest
+       second (a half second rounds up, the easier way). With fewer runs: 3
        runs use the 2nd and 3rd, 2 the best and 2nd, 1 that run (it needs at
        least one run in those 182 days).
     2. We take the **% difference** between their actual time and that target.
@@ -1431,8 +1431,8 @@ with tab2:
     if section("Current form targets", "t2_targets"):
         st.caption(
             "Each of them on a good day: the midpoint of the 2nd and 4th-best "
-            "of their latest 13 runs in the last 182 days, rounded up to the "
-            "next second. This is the number "
+            "of their latest 13 runs in the last 182 days, to the nearest "
+            "second (a half rounds up). This is the number "
             "a head-to-head is scored against. Open the popover to see the "
             "runs behind it."
         )
@@ -1844,7 +1844,7 @@ with tab4:
     st.caption(
         "Each runner's form target on every Saturday, Christmas Day and New "
         "Year's Day — the midpoint of the 2nd and 4th-best of their latest 13 "
-        "runs in the 182 days before it, rounded up to the next second; the same target a head-to-head is "
+        "runs in the 182 days before it, to the nearest second (a half rounds up); the same target a head-to-head is "
         "scored against (back to 2017, though it was introduced on 23 Dec "
         "2026). Each line ends at the next parkrun. Higher is faster, and a "
         "break in the line is a stretch with no runs behind it."

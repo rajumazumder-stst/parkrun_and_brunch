@@ -37,7 +37,7 @@ def test_sql_target_matches_pair_ranks(n):
     ).fetchone()[0]
     kept = sorted(times[-TARGET_RUNS:])          # the latest 13, by date
     a, b = pair_ranks(len(kept))
-    assert got == math.ceil((kept[a] + kept[b]) / 2)    # rounded up, never down
+    assert got == math.floor((kept[a] + kept[b]) / 2 + 0.5)    # nearest, a half up
 
 
 def test_half_second_rounds_up():
@@ -80,11 +80,18 @@ def test_same_day_double_keeps_the_slower_at_the_cut():
     assert len(l) == TARGET_RUNS and 1000.0 not in l and 1500.0 in l
 
 
-def test_bridged_target_rounds_up_without_float_error():
-    """handicap is a DOUBLE: 1075 × 1.12 is 1204.0000000000002 in floating
-    point, and a bare ceil() would make the target a second easier."""
-    import parkrun_pipeline as pp2
-    src = open(pp2.__file__).read()
-    assert "ceil(round(CASE" in src
+@pytest.mark.parametrize("x, expect", [
+    (1505.0, 1505), (1505.175, 1505), (1505.4999, 1505), (1505.5, 1506),
+    (1505.825, 1506), (1505.9999, 1506),
+    (1075 * 1.12, 1204),            # 1204.0000000000002 in floating point
+])
+def test_round_target_nearest_half_up(x, expect):
     con = duckdb.connect()
-    assert con.execute("SELECT ceil(round(1075.0::DOUBLE * (1 + 0.12::DOUBLE), 6))").fetchone()[0] == 1204
+    assert con.execute(f"SELECT {pp.round_target_sql('?::DOUBLE')}", [x]).fetchone()[0] == expect
+
+
+def test_bridge_rounds_once_after_the_handicap():
+    src = open(pp.__file__).read()
+    assert 'pair_mid_sql("own_l", rounded=False)' in src
+    assert 'pair_mid_sql("oth_l", rounded=False)' in src
+    assert "END, 6) + 0.5) AS target_seconds" in src

@@ -333,15 +333,19 @@ where they differ from the original brief, **the spec wins**.
   that kind of run (`parkrun_ui.leaving_runs`; reason in the tooltip and a
   caption). Tab 4's y-axis is reversed, faster at the top, and each line ends
   at the target day.
-- 🧪 **Targets rounded up to a whole second** (decided 24 Dec 2026, on `dev`
-  awaiting approval; reverses a same-day "keep half seconds"). The M5
-  midpoint is `ceil`ed (`pair_mid_sql`) — the easier target — and a bridged
-  target is `ceil(round(…, 6))`ed after the handicap (the `round` guards a
-  DOUBLE handicap: 1075 × 1.12 would otherwise ceil to 1205), so a bridged
-  target can sit up to ~1.4 s easier than exact. Every target is now a whole
-  second and shown with `fmt_time`. Measured on all 219 head-to-heads: 212
-  of 463 targets rose (211 by 0.5 s, one bridged by 0.8 s), `pct_diff` eased
-  0.02–0.08 pp, **two of Raju's wins over George became dead heats** (East
+- 🧪 **Targets to the nearest whole second, a half rounding up** (decided
+  24 Dec 2026, on `dev` awaiting approval; reverses a same-day "keep half
+  seconds"). Fractions .0 to <.5 round down, .5 to <1 up
+  (`round_target_sql`: `floor(round(x, 6) + 0.5)` — the `round` guards a
+  DOUBLE handicap, 1075 × 1.12 = 1204.0000000000002). Applied **once**, to
+  the final target: `pair_mid_sql` rounds for `v_saturday_targets` and
+  `current_targets`, while the head-to-head takes the exact midpoints
+  (`rounded=False`) and rounds after any handicap bridge. A same-mode
+  midpoint is only ever .0 or .5, so in practice it rounds the half up — the
+  easier target; only a bridged target can round down (Duncan 7 Mar 2026:
+  1505.175 → 1505). Every target is a whole second, shown with `fmt_time`.
+  Measured on all 219 head-to-heads: 211 of 463 targets rose by 0.5 s, one
+  bridged fell 0.175 s, `pct_diff` eased 0.02–0.08 pp on the rest, **two of Raju's wins over George became dead heats** (East
   Grinstead 18 Aug 2018, Bushy Park 27 Jul 2024; George 94 → 96 firsts),
   streaks unchanged. The rounding favours the faster runner slightly (about
   −0.037 pp a half-second for George, −0.022 for Raju). This changes the
@@ -530,7 +534,7 @@ on `(refresh_date, athlete_id, mode)` so form history accumulates over refreshes
 | refresh_date | PK part; the date the snapshot was taken |
 | athlete_id | PK part |
 | mode | PK part; `buggy` or `nonbuggy` |
-| target_seconds | M5 (since 23 Dec 2026): midpoint of the 2nd and 4th-best, rounded up to a whole second from 24 Dec 2026, of the latest 13 same-mode runs in `[refresh_date−182, refresh_date−1]`; before that date, the 91-day median. NULL if no runs in window |
+| target_seconds | M5 (since 23 Dec 2026): midpoint of the 2nd and 4th-best, to the nearest second (a half up) from 24 Dec 2026, of the latest 13 same-mode runs in `[refresh_date−182, refresh_date−1]`; before that date, the 91-day median. NULL if no runs in window |
 | n_window | Runs the target was taken over, at most 13 (target valid when ≥ 1) |
 
 Only athletes who actually use a buggy get a `buggy` row — Raju never does, so
@@ -755,8 +759,8 @@ A **head-to-head** is an occasion where ≥ 2 of the cohort ran. Placing is
 **form-adjusted**, not actual finish order (the three differ hugely in pace):
 
 1. **Target** per participant (M5, since 23 Dec 2026) = the **midpoint of the
-   2nd and 4th-best, rounded up to a whole second** (since 24 Dec 2026; a
-   bridged target is rounded up after the handicap) of their **latest 13** runs in `[date−182, date−1]` **of
+   2nd and 4th-best, to the nearest second, a half rounding up** (since
+   24 Dec 2026; a bridged target is rounded once, after the handicap) of their **latest 13** runs in `[date−182, date−1]` **of
    the same mode** (buggy / non-buggy — see `run_modes`), min **1** run; with
    3 runs the 2nd and 3rd, 2 the best and 2nd, 1 that run. Window excludes the
    event day; a same-day double cut at the 13th keeps the slower. Until
@@ -816,7 +820,7 @@ day** — every Saturday plus 25 Dec and 1 Jan — from the first run to the
 last Saturday on or before `max(current_targets.refresh_date)`; no
 CURRENT_DATE). The last row is tab 2's "Target for {date}"; the name is kept
 for its readers. Evaluated using the **same M5 rule** as the head-to-head target: the
-2nd/4th-best midpoint, rounded up, of the latest 13 same-mode runs in `[Saturday−182,
+2nd/4th-best midpoint, to the nearest second (a half up), of the latest 13 same-mode runs in `[Saturday−182,
 Saturday−1]` (excludes the day), valid when ≥ 1 run in the window. Saturdays with no runs in the window are
 omitted (the Form-tab line breaks there, never drops to zero). Columns:
 `athlete_id`, `athlete_name`, `run_date` (the Saturday), `mode`,

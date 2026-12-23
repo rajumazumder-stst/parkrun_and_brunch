@@ -311,14 +311,10 @@ def check_app(m5_h2h: pd.DataFrame, app: pd.DataFrame) -> None:
     k = ["event_id", "run_date", "athlete_id"]
     m = m5_h2h.merge(app, on=k, how="outer", suffixes=("", "_app"), indicator=True)
     assert (m["_merge"] == "both").all(), m[m["_merge"] != "both"][k + ["_merge"]]
-    # Since 24 Dec 2026 the app rounds every target UP to a whole second (a
-    # bridged one after the handicap, from an already rounded base), so it
-    # matches this unrounded M5 rounded up, and is never more than 2 s easier.
-    same = ~m["target_basis"].str.contains("handicap")
-    assert np.allclose(np.ceil(m.loc[same, "target_seconds"].round(6)),
-                       m.loc[same, "target_seconds_app"])
-    gap = m["target_seconds_app"] - m["target_seconds"]
-    assert gap.between(0, 2).all()
+    # Since 24 Dec 2026 the app rounds every target to the nearest second, a
+    # half up, once (a bridged one after the handicap): this M5 rounded so.
+    assert np.allclose(np.floor(m["target_seconds"].round(6) + 0.5),
+                       m["target_seconds_app"])
     assert (m["pct_diff"] - m["pct_diff_app"]).abs().max() < 0.1
     # Places differ only where rounding made a dead heat (2 occasions at the switch).
     moved = m[m["place_rank"] != m["place_rank_app"]]

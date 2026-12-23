@@ -112,7 +112,7 @@ def render_impact(version: str) -> None:
         return
     st.warning(
         "Since 23 Dec 2026 the current method is also a new target (M5: the "
-        "2nd/4th-best midpoint of the latest 13 runs in 182 days, rounded up), so what "
+        "2nd/4th-best midpoint of the latest 13 runs in 182 days, to the nearest second), so what "
         "changed here is the method switch and the labels together, not the "
         "labels alone."
     )

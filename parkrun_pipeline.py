@@ -710,14 +710,24 @@ def target_day_sql(latest_run: str, today: str) -> str:
             f"WHERE {is_parkrun_day_sql('x::date')})")
 
 
-def pair_mid_sql(lst: str) -> str:
+def round_target_sql(x: str) -> str:
+    """A target to the nearest whole second, a half rounding UP (.0 to <.5
+    down, .5 to <1 up) — the easier target on a tie, agreed 24 Dec 2026.
+    round(…, 6) first: a DOUBLE handicap makes 1075 × 1.12 come out as
+    1204.0000000000002, and x.4999999 must not become x."""
+    return f"floor(round({x}, 6) + 0.5)"
+
+
+def pair_mid_sql(lst: str, rounded: bool = True) -> str:
     """The M5 target from a sorted list: the midpoint of the 2nd and 4th-best;
     with 3 runs the 2nd and 3rd, with 2 the best and 2nd, with 1 that run
-    (adhoc pair_ranks), ROUNDED UP to a whole second — the easier target, by
-    agreement (24 Dec 2026). Lists are 1-based. NULL for a NULL list."""
+    (adhoc pair_ranks), rounded by round_target_sql unless `rounded=False`
+    (the head-to-head bridge, which rounds once, after the handicap).
+    Lists are 1-based. NULL for a NULL list."""
     b = f"least(4, len({lst}))"
     a = f"greatest(1, least(2, {b} - 1))"
-    return f"ceil((({lst})[{a}] + ({lst})[{b}]) / 2.0)"
+    mid = f"(({lst})[{a}] + ({lst})[{b}]) / 2.0"
+    return round_target_sql(mid) if rounded else mid
 
 
 def ensure_views(con: duckdb.DuckDBPyConnection) -> None:
@@ -788,9 +798,9 @@ def ensure_views(con: duckdb.DuckDBPyConnection) -> None:
         -- The lists are NULL with no runs, so coalesce the counts to 0.
         win AS (
             SELECT event_id, run_date, athlete_id, actual_seconds, is_buggy, mode,
-                   {pair_mid_sql("own_l")} AS own_target,
+                   {pair_mid_sql("own_l", rounded=False)} AS own_target,
                    coalesce(len(own_l), 0)  AS own_n,
-                   {pair_mid_sql("oth_l")} AS oth_target,
+                   {pair_mid_sql("oth_l", rounded=False)} AS oth_target,
                    coalesce(len(oth_l), 0)  AS oth_n
             FROM lists
         ),
@@ -803,15 +813,14 @@ def ensure_views(con: duckdb.DuckDBPyConnection) -> None:
         target AS (
             SELECT w.event_id, w.run_date, w.athlete_id, w.actual_seconds,
                    w.is_buggy,
-                   -- A bridged target is rounded up too, after the handicap.
-                   -- round(…, 6) first: handicap is a DOUBLE, so 1075 × 1.12
-                   -- is 1204.0000000000002 and a bare ceil would add a second.
-                   ceil(round(CASE WHEN w.own_n >= 1     THEN w.own_target
+                   -- Rounded ONCE, here, after any handicap: nearest second,
+                   -- a half up (round_target_sql).
+                   floor(round(CASE WHEN w.own_n >= 1     THEN w.own_target
                         WHEN w.mode = 'buggy' THEN w.oth_target
                              * (1 + coalesce(bh.handicap, {BUGGY_HANDICAP_DEFAULT}))
                         ELSE                       w.oth_target
                              / (1 + coalesce(bh.handicap, {BUGGY_HANDICAP_DEFAULT}))
-                   END, 6)) AS target_seconds,
+                   END, 6) + 0.5) AS target_seconds,
                    CASE WHEN w.own_n >= 1 THEN w.own_n ELSE w.oth_n END AS n_window,
                    CASE WHEN w.own_n >= 1     THEN w.mode
                         WHEN w.mode = 'buggy' THEN 'nonbuggy+handicap'
