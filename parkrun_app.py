@@ -67,6 +67,7 @@ from parkrun_ui import (  # shared with label_impact.py — see that module
     data_version,
     day_label,
     fmt_n,
+    fmt_target,
     leaving_runs,
     target_change,
     fmt_time,
@@ -793,7 +794,7 @@ def _gap_filled_saturdays(sat: pd.DataFrame) -> pd.DataFrame:
             s.insert(0, col, val)
         out.append(s.rename_axis("run_date").reset_index())
     df = pd.concat(out, ignore_index=True)
-    df["target_fmt"] = df["target_seconds"].map(fmt_time)
+    df["target_fmt"] = df["target_seconds"].map(fmt_target)
     return df
 
 
@@ -809,7 +810,7 @@ def render_occasion(rows: pd.DataFrame, victory: bool = False) -> None:
         show_chart(_victory_fig(rows))
     d = rows.sort_values("place_rank").assign(
         Place=lambda d: d["place_rank"].map(PLACE_LABEL),
-        Target=lambda d: d["target_seconds"].map(fmt_time),
+        Target=lambda d: d["target_seconds"].map(fmt_target),
         Actual=lambda d: d["actual_seconds"].map(fmt_time),
         **{"% vs form": lambda d: d["pct_diff"].map(lambda v: f"{v:+.2f}%")},
     ).rename(columns={"athlete_name": "Athlete"})
@@ -1459,7 +1460,7 @@ with tab2:
                             (stat_label(label) if label else "")
                             + f"<div style='font-size:{TGT_BIG};font-weight:600;"
                             f"font-variant-numeric:tabular-nums;line-height:1.15'>"
-                            f"{fmt_time(row['target_seconds'])}</div>"
+                            f"{fmt_target(row['target_seconds'])}</div>"
                             + stat_note(target_change(
                                 sat_all[(sat_all["athlete_name"] == name)
                                         & (sat_all["mode"] == mode)], tday) or "")
@@ -1476,7 +1477,7 @@ with tab2:
                                               key=f"t2_runs_{name}_{mode}",
                                               width="stretch"):
                             st.markdown(f"**{name} — the {fmt_n(n)} {kind}runs behind "
-                                        f"the {fmt_time(row['target_seconds'])} target**")
+                                        f"the {fmt_target(row['target_seconds'])} target**")
                             _render_window_runs(target_runs, name, mode, tday)
 
     st.divider()

@@ -109,3 +109,12 @@ def test_view_ends_at_target_day_with_holiday_rows():
     days = [r[0] for r in con.execute(
         f"SELECT run_date FROM {pp.SCHEMA}.v_saturday_targets ORDER BY 1").fetchall()]
     assert days[-1] == target_day(D(2026, 12, 19), D(2026, 12, 19)) == D(2026, 12, 25)
+
+
+def test_fmt_target_shows_the_half_second():
+    from parkrun_ui import fmt_target
+    assert fmt_target(1277.5) == "21:17.5"
+    assert fmt_target(1278) == "21:18.0"
+    assert fmt_target(1530.48) == "25:30.5"      # a bridged target
+    assert fmt_target(3599.96) == "1:00:00.0"
+    assert fmt_target(float("nan")) == "—"

@@ -269,6 +269,19 @@ def leaving_runs(dates_newest_first: list, target_day) -> dict:
     return {}
 
 
+def fmt_target(sec) -> str:
+    """A target time to a tenth: '21:17.5', '21:18.0'. Targets are midpoints,
+    so half seconds are real and the scoring uses them; fmt_time would round
+    them (half to even) and hide that. A bridged target has any fraction."""
+    if pd.isna(sec):
+        return "—"
+    tenths = int(round(sec * 10))
+    h, rem = divmod(tenths, 36000)
+    m, t = divmod(rem, 600)
+    ss = f"{t // 10:02d}.{t % 10}"
+    return f"{h}:{m:02d}:{ss}" if h else f"{m}:{ss}"
+
+
 UK_TZ = ZoneInfo("Europe/London")
 
 
@@ -610,7 +623,7 @@ def _victory_fig(rows: pd.DataFrame) -> go.Figure:
             cliponaxis=False,
             hovertemplate=(f"<b>{r['athlete_name']}</b><br>"
                            f"Mode: {BASIS_LABEL.get(r.get('mode'), mode_text(r.get('is_buggy')))}<br>"
-                           f"Target: {fmt_time(r['target_seconds'])}"
+                           f"Target: {fmt_target(r['target_seconds'])}"
                            f"{_basis_hover(r)}<br>"
                            f"Actual: {fmt_time(r['actual_seconds'])}<br>"
                            f"{pct:+.2f}% vs form<extra></extra>"),

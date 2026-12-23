@@ -330,7 +330,12 @@ where they differ from the original brief, **the spec wins**.
   only if none ages out — the oldest of a full 13, which leaves if they run
   that kind of run (`parkrun_ui.leaving_runs`; reason in the tooltip and a
   caption). Tab 4's y-axis is reversed, faster at the top, and each line ends
-  at the target day.
+  at the target day. Every target is shown to a tenth, `21:17.5`
+  (`parkrun_ui.fmt_target`) — tab 2's boxes and popovers, the head-to-head
+  table, the victory chart and tab 4's hover — because the half second is
+  real and scored; `fmt_time` rounds half to even and hid it. Kept unrounded
+  by choice (23 Dec 2026): rounding up would have tied two of Raju's wins
+  over George.
 - 📕 **Fake dev labels — removed** (5 Sep 2026). `scripts/dev_fake_labels.py`
   fabricated plausible buggy labels so the buggy-mode UI had something to render
   before the real ones existed, a quarter of them `estimated` so the old
