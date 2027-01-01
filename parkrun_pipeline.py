@@ -35,6 +35,10 @@ Target DB (env `PARKRUN_PIPELINE_DB`):
     md:parkrun_snapshot -> operate directly on MotherDuck (kept for reference;
                            see docs/DEPLOY.md)
 
+Saved pages (env `PARKRUN_SAVED_PAGES`, a folder): read the athlete pages from
+HTML files saved in a browser instead of fetching them, for when parkrun's
+site refuses the script. See docs/DEPLOY.md.
+
 The file name becomes the DuckDB catalog name, so never call a local DB
 `parkrun.duckdb`: that makes `parkrun.v_overlap` ambiguous against the
 `parkrun` schema.
@@ -152,6 +156,7 @@ HEADERS = {
     "sec-ch-ua-mobile": "?0",
     "sec-ch-ua-platform": '"macOS"',
 }
+SAVED_PAGE_MAX_AGE_HOURS = 24  # an older page would pass stale results off as fresh
 WARMUP_URL = "https://www.parkrun.org.uk/"
 REQUEST_DELAY_SECONDS = 2
 RETRY_STATUSES = {403, 405, 429, 500, 502, 503, 504}
@@ -1308,10 +1313,30 @@ def reconcile_events(con: duckdb.DuckDBPyConnection) -> None:
 # --------------------------------------------------------------------------- #
 # Path B: results scrape + upsert
 # --------------------------------------------------------------------------- #
+def read_saved_page(folder: Path, athlete_id: int) -> str:
+    """The newest saved results page for this athlete, by the id in its file
+    name. Raises if it is missing, old, or not that athlete's page."""
+    pages = [p for p in folder.glob(f"*{athlete_id}*") if p.suffix in (".html", ".htm")]
+    if not pages:
+        raise FileNotFoundError(f"no saved page for athlete {athlete_id} in {folder}")
+    page = max(pages, key=lambda p: p.stat().st_mtime)
+    age_hours = (time.time() - page.stat().st_mtime) / 3600
+    if age_hours > SAVED_PAGE_MAX_AGE_HOURS:
+        raise ValueError(f"{page.name} was saved {age_hours:.0f}h ago - save it again")
+    html = page.read_text(encoding="utf-8")
+    if f"(A{athlete_id})" not in html:  # parkrun's heading: "Name (A5672)"
+        raise ValueError(f"{page.name} is not athlete {athlete_id}'s results page")
+    log(f"  using saved page {page.name}")
+    return html
+
+
 def scrape_athlete(athlete_id: int) -> pd.DataFrame:
-    url = ATHLETE_URL.format(athlete_id=athlete_id)
-    r = get_with_retry(url, timeout=30)
-    soup = BeautifulSoup(r.text, "html5lib")
+    saved = os.environ.get("PARKRUN_SAVED_PAGES")
+    if saved:
+        html = read_saved_page(Path(saved).expanduser(), athlete_id)
+    else:
+        html = get_with_retry(ATHLETE_URL.format(athlete_id=athlete_id), timeout=30).text
+    soup = BeautifulSoup(html, "html5lib")
     tables = soup.find_all("table")
     if not tables:
         raise ValueError(f"no tables found for athlete {athlete_id}")

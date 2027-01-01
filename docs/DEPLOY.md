@@ -204,6 +204,20 @@ short version, kept here so nobody re-treads this path:
   so an exact-hour London-time guard made every scheduled run a silent no-op —
   any future cron guard must accept a window, not an hour.
 
+**1 Jan 2027: the Mac was blocked too.** The athlete pages answered 405 with
+`x-amzn-waf-action: captcha` (a "Human Verification" page) while the homepage
+and a normal browser worked. Do not script around a CAPTCHA; refresh from
+pages saved by hand instead:
+
+1. In a browser, open `https://www.parkrun.org.uk/parkrunner/<id>/all/` for
+   5672, 5462426 and 3087156, and save each as "Webpage, HTML Only". Keep the
+   id in the file name.
+2. `PARKRUN_SAVED_PAGES=~/Downloads scripts/parkrun_refresh.sh`
+
+The newest file per id is used. A page that is missing, over 24 hours old or
+for another runner stops the refresh with nothing written. Everything after
+the fetch is the normal refresh, push included.
+
 If GitHub-hosted refreshes are ever retried: restore the workflow from history,
 re-create the `MOTHERDUCK_TOKEN` repo secret (`gh secret set MOTHERDUCK_TOKEN`),
 and expect 405 until parkrun's block changes.

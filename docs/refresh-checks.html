@@ -88,6 +88,7 @@ const S=[
 ]],
 ['Path B · results',[
  ['Every athlete page scraped','All three pages are fetched before anything is written. A page with no table, or one that still fails after retries, stops the run with nothing written.','stop','upsert_results, scrape_athlete'],
+ ['Saved pages are the right ones','Only with PARKRUN_SAVED_PAGES set: each athlete page is read from a file saved in a browser. A file that is missing, over 24 hours old or for another runner stops the run with nothing written.','stop','read_saved_page'],
  ['Duplicate event name','Two seriesid = 1 events with the same short name are logged as ambiguous. The name is resolved anyway (see below).','warn','resolve_event_ids'],
  ['Unmatched event names','A scraped parkrun name with no matching event is logged and its rows skipped. Today that is only Victoria Dock.','warn','upsert_results'],
  ['One transaction for all three athletes','The upsert commits for all three or rolls back for all three. A rollback stops the run.','stop','upsert_results'],

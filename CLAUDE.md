@@ -352,6 +352,12 @@ where they differ from the original brief, **the spec wins**.
   describes the exact midpoint. Live from the manual refresh of 23 Dec 2026,
   which rewrote that day's `current_targets` rows (same `refresh_date`), so
   no stored row holds a half second.
+- ✅ **Refresh from saved pages** (1 Jan 2027). Parkrun's WAF began answering the
+  Mac's athlete-page fetches with a CAPTCHA (405, `x-amzn-waf-action:
+  captcha`). `PARKRUN_SAVED_PAGES=~/Downloads scripts/parkrun_refresh.sh` reads
+  pages saved by hand in a browser instead (`read_saved_page`; steps in
+  `docs/DEPLOY.md`). Do not script around the CAPTCHA. Scheduled refreshes
+  still fetch directly, so they fail while it is up.
 - 📕 **Fake dev labels — removed** (5 Sep 2026). `scripts/dev_fake_labels.py`
   fabricated plausible buggy labels so the buggy-mode UI had something to render
   before the real ones existed, a quarter of them `estimated` so the old
