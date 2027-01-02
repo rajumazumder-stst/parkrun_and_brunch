@@ -334,6 +334,7 @@ athlete_id,run_date,event_id,is_buggy,source,confidence,reason,set_at
 5672,2026-12-19,113,false,rule,,Raju has never used a buggy,2026-12-19 14:35:02.284195+00
 5672,2026-12-26,133,false,rule,,Raju has never used a buggy,2026-12-26 15:05:13.968225+00
 5672,2027-01-01,254,false,rule,,Raju has never used a buggy,2027-01-01 15:12:45.623572+00
+5672,2027-01-02,882,false,rule,,Raju has never used a buggy,2027-01-02 14:36:00.471107+00
 3087156,2017-01-14,620,false,user,,confirmed by the athlete: no buggy in this era,2026-09-02 18:29:09.827493+01
 3087156,2017-02-18,674,false,user,,confirmed by the athlete: no buggy in this era,2026-09-02 18:29:09.827493+01
 3087156,2017-02-25,620,false,user,,confirmed by the athlete: no buggy in this era,2026-09-02 18:29:09.827493+01
@@ -895,3 +896,4 @@ athlete_id,run_date,event_id,is_buggy,source,confidence,reason,set_at
 5462426,2026-12-25,3163,true,model,0.9704922099047715,"model p=0.970 on 4 features, 191 training runs, half-life None",2026-12-26 15:06:50.700382+00
 5462426,2026-12-26,3163,true,model,0.9747660097296224,"model p=0.975 on 4 features, 191 training runs, half-life None",2026-12-26 15:07:22.634363+00
 5462426,2027-01-01,254,false,user,,confirmed by hand,2027-01-01 15:10:24.258771+00
+5462426,2027-01-02,3163,true,model,0.9333276475755076,"model p=0.933 on 4 features, 194 training runs, half-life 36",2027-01-02 14:36:03.589233+00
